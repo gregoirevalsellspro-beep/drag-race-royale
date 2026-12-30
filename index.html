@@ -1299,16 +1299,21 @@ function lsDecs(id,song){const key=song[3]+'|'+id+'|'+(W.ep||0)+'|'+W.kind;if(!W
   {k:'move',q:'Ton moment fort ?',hint:'Les figures risquées se jouent au timing : touche au bon moment !',o:movesFor(id,song).map((m,i)=>[m[0]+(m[2]?' <small style="opacity:.7">('+(m[2]===2?'très risqué':'risqué')+')</small>':''),i])},
   {k:'inc',q:'⚠️ '+LSINC[W._lsOpt.inc!=null?W._lsOpt.inc:(W._lsOpt.inc=Math.floor(Math.random()*LSINC.length))].t,o:LSINC[W._lsOpt.inc].o.map((o,i)=>[o[0],i])},
   {k:'opp',q:'Face à ton adversaire ?',o:OPPS},
-  {k:'e3',q:'Le refrain final. Tout se joue maintenant.',o:[...O.e3.map(e=>[EN[e],e]),['🎁 Une tenue cachée : je fais un reveal !','reveal']]}]}
+  {k:'e3',q:'Le refrain final. Tout se joue maintenant.',o:[...O.e3.map(e=>[EN[e],e]),[REVEALS[W.q.id]?'🎁 J’arrache ma tenue : REVEAL !':'🎁 Une tenue cachée : je fais un reveal !','reveal']]}]}
 function aiDec2(x,song){const st=x.st,mv=movesFor(x.id,song);const best=mv.reduce((bi,m,i)=>st[m[1]]>=6+i*1.5?i:bi,0);const O=lsOptsGen(song),p=Math.min(.8,.35+(W.ep||1)*.035);const d={opts:O,move:best,opp:st[5]>=8?'steal':st[7]>=7?'play':'ignore'};
  ['e1','e2','e3'].forEach(ph=>{const w=lsW(song,ph);d[ph]=Math.random()<p?O[ph].slice().sort((a,b)=>(w[b]||0)-(w[a]||0))[0]:rnd(O[ph])});
  const goodW=moodOf(song)==='emo'?2:moodOf(song)==='fun'?1:0;d.when=Math.random()<p?goodW:Math.floor(Math.random()*3);
  const SG=lsSig(song);d.sig=Math.random()<p?SG.o.reduce((a,o,i)=>o[1]+st[o[2]]*.15>SG.o[a][1]+st[SG.o[a][2]]*.15?i:a,0):Math.floor(Math.random()*3);
  d.incI=Math.floor(Math.random()*LSINC.length);const IC=LSINC[d.incI];d.inc=Math.random()<p?IC.o.reduce((a,o,i)=>st[o[1]]>st[IC.o[a][1]]?i:a,0):Math.floor(Math.random()*3);
  if(st[0]+st[7]>=15&&Math.random()<.25)d.e3='reveal';return d}
+const REVEALS={daisy:6,dafal:6,nenustar:6,mandy:6,mousseleen:6,annetease:6,annie:6};
+function rvInit(list){W.rv={};W.rvSong=W.song;list.forEach(x=>{const id=x.q.id,isMe=id===W.q.id,ai=W.aiD&&W.aiD.get(x);if(REVEALS[id]&&(isMe||(ai&&ai.e3==='reveal')))W.rv[id]={n:1+Math.floor(Math.random()*REVEALS[id]),s:0}})}
+function lsImg(x,snap){const r=W.rv&&W.rvSong===W.song&&W.rv[x.q.id];if(!r)return fullImg(x.q.id,x.look);const st=snap&&(x.q.id in snap)?snap[x.q.id]:r.s;return `img/reveal/${x.q.id}_${r.n}_${st>0?'b':'a'}.webp`}
+function rvSet(x,o){const r=W.rv&&W.rv[x.q.id];if(r&&o&&o.rv!=null)r.s=o.rv?1:-1}
+function rvSnap(){const o={};if(W.rv)for(const k in W.rv)o[k]=W.rv[k].s;return o}
 const ENAME={sensuelle:'sensuelle',explosive:'explosive',emotion:'pleine d’émotion'};
-function lsOutcome(x,k,v,song,oppName,isMe,dec){const st=x.st;dec=dec||{};let pts=0,t='';const N=isMe?'Tu':x.name;
- if(k==='e3'&&v==='reveal'){const ok=Math.random()<Math.min(.9,.1+(st[0]+st[7])*.04);pts=ok?16:-8;t=isMe?(ok?'Tu arraches ta tenue : REVEAL ! Une deuxième tenue sublime apparaît. Le public devient fou !':'Tu tires sur ta tenue… elle résiste. Le reveal tombe à l’eau.'):(ok?`${x.name} arrache sa tenue : REVEAL ! Le public devient fou !`:`${x.name} tente un reveal… qui reste coincé.`)}
+function lsOutcome(x,k,v,song,oppName,isMe,dec){const st=x.st;dec=dec||{};let pts=0,t='',rv=null;const N=isMe?'Tu':x.name;
+ if(k==='e3'&&v==='reveal'){const ok=Math.random()<Math.min(.9,.1+(st[0]+st[7])*.04+(REVEALS[x.id]?.08:0));rv=ok;pts=ok?16:-8;t=isMe?(ok?'Tu arraches ta tenue : REVEAL ! Une deuxième tenue sublime apparaît. Le public devient fou !':'Tu tires sur ta tenue… elle résiste. Le reveal tombe à l’eau.'):(ok?`${x.name} arrache sa tenue : REVEAL ! Le public devient fou !`:`${x.name} tente un reveal… qui reste coincé.`)}
  else if(k[0]==='e'&&k.length===2){const w=lsW(song,k)[v]||0,P=['L’intro','Le couplet','Le refrain final'][+k[1]-1];pts=[-6,1,5,9,12][w];
   const R=[' C’est complètement à côté de la chanson.',' Ça passe, sans plus.',' Ça marche bien.',' Pile l’énergie de la chanson !',' Le jury a la chair de poule.'][w];
   t=isMe?`${P} : tu pars ${ENL[v]}.${R}`:`${P} : ${x.name} part ${ENL[v]}.${R}`;
@@ -1329,7 +1334,7 @@ function lsOutcome(x,k,v,song,oppName,isMe,dec){const st=x.st;dec=dec||{};let pt
   if(v==='ignore'){pts=2;t=isMe?'Tu restes dans ta bulle, concentrée sur ta performance.':`${x.name} reste dans sa bulle et t’ignore royalement.`}
   else if(v==='play'){const ok=st[7]>=7||Math.random()<.4;pts=ok?6:0;t=isMe?`Tu viens jouer avec ${oppName}… ${ok?'complicité totale, le jury adore.':'elle ne joue pas le jeu, ça fait un flop.'}`:`${x.name} vient jouer avec toi… ${ok?'et le public adore ce duo.':'mais l’échange tombe un peu à plat.'}`}
   else{const ok=Math.random()<(st[5]>=8?.75:.35)-(tired?.25:0);pts=ok?10:-5;t=isMe?`Tu voles la vedette à ${oppName} ! ${ok?'Tous les regards sont sur toi.':tired?'Mais tu es à bout de souffle après ton moment fort. Elle te remet à ta place.':'Elle te remet à ta place, aïe.'}`:`${x.name} essaie de te voler la vedette… ${ok?'et elle y arrive !':'mais tu tiens bon.'}`}}
- return {pts,t}}
+ return {pts,t,rv}}
 function lsBase(x,song){const st=x.st;return mom(x)*1.2+st[5]*1.6+st[6]*.8+st[7]*.8+((SONGFIT[x.id]||[]).includes(song[1])?5:0)+Math.random()*8}
 function lsGauge(me,op,a,b,hide){const qa=a==='Toi'?W.q:Q.find(z=>z.name===a),qb=b==='Toi'?W.q:Q.find(z=>z.name===b),ca=(qa&&qa.c)||'#ff2d95',cb=(qb&&qb.c)||'#7b5cff',FC=x=>x?`<span style="display:block;flex:none;width:34px;height:34px;border-radius:50%;border:3px solid ${x.c};background:#2a1436 url(${fullImg(x.id,bestLook(x.id))}) 50% 4%/280% auto no-repeat"></span>`:'';
  const sa=a.replace(/^Madame /,'').split(' ')[0],sb=b.replace(/^Madame /,'').split(' ')[0];
@@ -1503,11 +1508,11 @@ function wdrawEnd(){
   $('wgo').onclick=()=>{W.lsd={};W.lsInit=0;W.lsCom=null;W.lsWin=null;W.midConf=0;const who=W.t2.find(z=>z.q.id===q.id)||rnd(W.t2),opp=W.t2.find(z=>z!==who);goConf([[who.q.id,cfLine(who.q.id,'prels',opp.q.name)]],'ls_go','C’est parti')};
  }else if(W.step==='ls_dec'){
   const meIn=W.t2.find(x=>x.q.id===q.id),[a,b]=W.t2;
-  if(!W.lsInit){W.lsInit=1;W.lsTot=new Map(W.t2.map(x=>[x,lsBase(x.q,W.song)+(W.kind==='finale'?legBonus(x.q.id):0)]));W.aiD=new Map(W.t2.map(x=>[x,aiDec2(x.q,W.song)]));W.lsLog=[]}
+  if(!W.lsInit){W.lsInit=1;W.lsTot=new Map(W.t2.map(x=>[x,lsBase(x.q,W.song)+(W.kind==='finale'?legBonus(x.q.id):0)]));W.aiD=new Map(W.t2.map(x=>[x,aiDec2(x.q,W.song)]));W.lsLog=[];rvInit(W.t2)}
   if(!meIn){const keys=LSKEYS,seq=[];keys.forEach(kk=>[a,b].forEach(x=>seq.push([kk,x])));let k=0;
-   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">${W.lalaLS?'LALAPARUZA · LIP SYNC FOR YOUR LIFE':W.asLS?'LIP SYNC FOR YOUR LEGACY':W.kind==='finale'?(W.z&&W.z.semi?'DEMI-FINALE · LIP SYNC':'LIP SYNC FOR THE CROWN'):W.ep>=2?'LIP SYNC FOR YOUR LIFE':'LIP SYNC POUR LA VICTOIRE'}</div><h3>${W.song[0]}</h3></div><div id="gg">${lsGauge(W.lsTot.get(a),W.lsTot.get(b),a.q.name,b.q.name)}</div><div class="duo" style="position:relative"><img id="i0" src="${fullImg(a.q.id,a.look)}" alt="${a.q.name}" style="animation:none"><img id="i1" src="${fullImg(b.q.id,b.look)}" alt="${b.q.name}" style="animation:none"><div id="com"></div></div><div class="dock" style="position:relative;background:none"><button class="choose" id="wgo" disabled style="opacity:.45">Voir le verdict</button></div></div>`;
+   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">${W.lalaLS?'LALAPARUZA · LIP SYNC FOR YOUR LIFE':W.asLS?'LIP SYNC FOR YOUR LEGACY':W.kind==='finale'?(W.z&&W.z.semi?'DEMI-FINALE · LIP SYNC':'LIP SYNC FOR THE CROWN'):W.ep>=2?'LIP SYNC FOR YOUR LIFE':'LIP SYNC POUR LA VICTOIRE'}</div><h3>${W.song[0]}</h3></div><div id="gg">${lsGauge(W.lsTot.get(a),W.lsTot.get(b),a.q.name,b.q.name)}</div><div class="duo" style="position:relative"><img id="i0" src="${lsImg(a)}" alt="${a.q.name}" style="animation:none"><img id="i1" src="${lsImg(b)}" alt="${b.q.name}" style="animation:none"><div id="com"></div></div><div class="dock" style="position:relative;background:none"><button class="choose" id="wgo" disabled style="opacity:.45">Voir le verdict</button></div></div>`;
    const tick=()=>{if(W.step!=='ls_dec')return clearInterval(iv);if(k>=seq.length){clearInterval(iv);$('com').innerHTML='';['i0','i1'].forEach(id=>$(id).className='');const bt=$('wgo');bt.disabled=false;bt.style.opacity=1;return}
-    const [key,x]=seq[k],xi=x===a?0:1,o=lsOutcome(x.q,key,W.aiD.get(x)[key],W.song,'',false,W.aiD.get(x));W.lsTot.set(x,W.lsTot.get(x)+o.pts);
+    const [key,x]=seq[k],xi=x===a?0:1,o=lsOutcome(x.q,key,W.aiD.get(x)[key],W.song,'',false,W.aiD.get(x));W.lsTot.set(x,W.lsTot.get(x)+o.pts);if(o.rv!=null){rvSet(x,o);const im=$('i'+xi);if(im)im.src=lsImg(x);if(o.rv){popWord('REVEAL !','#ffd400');sparkles(16)}}
     $('com').innerHTML=`<div class="lsbub" style="--c:${x.q.c}"><b>${x.q.name.toUpperCase()}</b>${o.t.replace(' toi',' son adversaire').replace(' t’ignore',' ignore son adversaire').replace('tu tiens bon','son adversaire tient bon')}</div>`;
     ['i0','i1'].forEach((id,n)=>{const e=$(id);e.className=n===xi?(o.pts>0?'hit':o.pts<0?'miss':''):'dim2'});$('gg').innerHTML=lsGauge(W.lsTot.get(a),W.lsTot.get(b),a.q.name,b.q.name,k>=6);
     if(o.pts>0){popWord(['WERK !','YAS !','SLAY !','OOH !'][Math.floor(Math.random()*4)],x.q.c);sparkles(5)}else if(o.pts<0)popWord('OUPS…','#888');k++};
@@ -1517,10 +1522,10 @@ function wdrawEnd(){
   if(!st){W.lsWin=W.lsTot.get(meIn)>=W.lsTot.get(other)?meIn:other;W.step='ls_res';return wdraw()}
   if(W.lsCom){const c=W.lsCom;
    wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">LIP SYNC · ${W.song[0].toUpperCase()}</div><h3>Sur scène…</h3></div><div id="gg">${lsGauge(c.m0,c.o0,'Toi',other.q.name,D.filter(d=>d.k in W.lsd).length>=3)}</div>
-    <div class="duo" id="lsduo" style="position:relative"><img id="i0" src="${fullImg(meIn.q.id,meIn.look)}" alt="" style="animation:none"><img id="i1" src="${fullImg(other.q.id,other.look)}" alt="" style="animation:none"><div id="com"></div></div>
+    <div class="duo" id="lsduo" style="position:relative"><img id="i0" src="${lsImg(meIn,c.snap)}" alt="" style="animation:none"><img id="i1" src="${lsImg(other,c.snap)}" alt="" style="animation:none"><div id="com"></div></div>
     <div style="text-align:center;font:700 11px Inter;color:#ffb3dc;opacity:.7;padding:6px 0 10px">Touche l’écran pour passer</div></div>`;
    const next=()=>{if(W.lsCom!==c)return;clearTimeout(c.t1);clearTimeout(c.t2);W.lsCom=null;if(D.filter(d=>d.k in W.lsd).length===3&&!W.midConf){W.midConf=1;const good=W.lsTot.get(meIn)>=W.lsTot.get(other);const pool=CQ().filter(z=>z.id!==q.id);const rx=Math.random()<.5?other.q:rnd(pool);goConf([[rx.id,cfLine(rx.id,good?'good':'bad',q.name)]],'ls_dec','Suite du lip sync')}else wdraw()};
-   const show=(who)=>{if(W.lsCom!==c)return;const me=who===0,txt=me?c.me:c.op,p=me?c.mp:c.opp,col=me?q.c:other.q.c;
+   const show=(who)=>{if(W.lsCom!==c)return;const me=who===0,txt=me?c.me:c.op,p=me?c.mp:c.opp,col=me?q.c:other.q.c;{const X=me?meIn:other,rvv=me?c.rvMe:c.rvOp,im=$('i'+who);if(rvv!=null&&im){im.src=lsImg(X);if(rvv){popWord('REVEAL !','#ffd400');sparkles(16)}}}
     $('com').innerHTML=`<div class="lsbub" style="--c:${col}"><b>${me?'TOI':other.q.name.toUpperCase()}</b>${txt}</div>`;
     ['i0','i1'].forEach((id,n)=>{$(id).className=n===who?(p>0?'hit':p<0?'miss':''):'dim2'});
     $('gg').innerHTML=lsGauge(me?c.m0+c.mp:W.lsTot.get(meIn),me?c.o0:W.lsTot.get(other),'Toi',other.q.name,D.filter(d=>d.k in W.lsd).length>=3);
@@ -1529,16 +1534,16 @@ function wdrawEnd(){
    let tap=0;wk.querySelector('.stage').onclick=()=>{if(W.lsCom!==c)return;if(!tap){tap=1;clearTimeout(c.t1);show(1)}else next()};return}
   function lsApply(k,v){W.lsd[k]=v;
    const m=lsOutcome(q,k,v,W.song,other.q.name,true,W.lsd),o=lsOutcome(other.q,k,W.aiD.get(other)[k],W.song,q.name,false,W.aiD.get(other));
-   W.lsTot.set(meIn,W.lsTot.get(meIn)+m.pts);W.lsTot.set(other,W.lsTot.get(other)+o.pts);W.lsCom={me:m.t,op:o.t,good:m.pts>0,mp:m.pts,opp:o.pts,m0:W.lsTot.get(meIn)-m.pts,o0:W.lsTot.get(other)-o.pts};wdraw()}
+   const snap=rvSnap();rvSet(meIn,m);rvSet(other,o);W.lsTot.set(meIn,W.lsTot.get(meIn)+m.pts);W.lsTot.set(other,W.lsTot.get(other)+o.pts);W.lsCom={snap,rvMe:m.rv,rvOp:o.rv,me:m.t,op:o.t,good:m.pts>0,mp:m.pts,opp:o.pts,m0:W.lsTot.get(meIn)-m.pts,o0:W.lsTot.get(other)-o.pts};wdraw()}
   if(W.lsGame){const G=W.lsGame,mv=movesFor(q.id,W.song)[G.v],risk=mv[2],stv=q.st[mv[1]],zw=risk===2?6+stv*1.2:10+stv*1.6,per=risk===2?950:1300;if(G.z==null)G.z=15+Math.random()*(70-zw);
    wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">TON MOMENT FORT · ${risk===2?'TRÈS RISQUÉ':'RISQUÉ'}</div><h3>${mv[0]}</h3></div><div class="react" style="animation:none;opacity:1;margin:0 16px 6px">Touche <b>MAINTENANT</b> quand le curseur est dans la zone dorée !</div>
-    <div class="duo"><img src="${fullImg(meIn.q.id,meIn.look)}" alt="" style="animation:none"></div>
+    <div class="duo"><img src="${lsImg(meIn)}" alt="" style="animation:none"></div>
     <div style="position:relative;margin:10px auto 6px;width:86%;height:30px;border-radius:15px;background:#3a1a4a;overflow:hidden;border:2px solid #ffffff33"><div style="position:absolute;top:0;bottom:0;left:${G.z}%;width:${zw}%;background:#ffd40099"></div><div style="position:absolute;top:0;bottom:0;left:${G.z+zw/3}%;width:${zw/3}%;background:#ffd400"></div><div id="lgc" style="position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff;left:0"></div></div>
     <div class="dock" style="position:relative;background:none"><button class="choose" id="lgo" style="font-size:20px">MAINTENANT !</button></div></div>`;
    const t0=performance.now();let raf,done=0,pos=0;const loop=t=>{if(done||W.step!=='ls_dec'||!W.lsGame)return;const ph=((t-t0)%(per*2))/per;pos=ph<1?ph*100:(2-ph)*100;const c=$('lgc');if(c)c.style.left=pos+'%';raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
    $('lgo').onclick=()=>{if(done)return;done=1;cancelAnimationFrame(raf);const inZ=pos>=G.z&&pos<=G.z+zw,perf=pos>=G.z+zw/3&&pos<=G.z+2*zw/3;W.lsd.mf=perf?2:inZ?1:0;popWord(perf?'PARFAIT !':inZ?'RÉUSSI !':'RATÉ…',perf||inZ?'#ffd400':'#888');if(perf)sparkles(14);W.lsGame=null;setTimeout(()=>lsApply('move',G.v),650)};return}
   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">LIP SYNC · ${W.song[0].toUpperCase()} · ${D.indexOf(st)+1}/${D.length}</div><h3>${st.q}</h3></div>${st.hint?`<div class="react" style="animation:none;opacity:1;margin:0 16px 4px;font-style:italic">${st.hint}</div>`:''}${lsGauge(W.lsTot.get(meIn),W.lsTot.get(other),'Toi',other.q.name,D.filter(d=>d.k in W.lsd).length>=3)}
-   <div class="duo"><img src="${fullImg(meIn.q.id,meIn.look)}" alt="${meIn.q.name}" style="animation:none"><img class="dim" src="${fullImg(other.q.id,other.look)}" alt="${other.q.name}"></div>
+   <div class="duo"><img src="${lsImg(meIn)}" alt="${meIn.q.name}" style="animation:none"><img class="dim" src="${lsImg(other)}" alt="${other.q.name}"></div>
    <div class="opts" style="padding-top:8px">${st.o.map((o,i)=>`<button class="opt" data-i="${i}">${o[0]}</button>`).join('')}</div></div>`;
   wk.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{const v=st.o[+btn.dataset.i][1];if(st.k==='move'&&(movesFor(q.id,W.song)[v]||[])[2]>=1){W.lsGame={v};return wdraw()}lsApply(st.k,v)});
  }else if(W.step==='ls_res'){
@@ -1551,7 +1556,7 @@ function wdrawEnd(){
   const[a,b]=W.t2;
   playOnce('afterls',5);const w=W.lsWin;
   wk.innerHTML=`<div class="stage"><div class="jtop" style="width:min(100%,calc(30vh*16/9))"><img src="${HV('juge_closeup.jpg')}" alt="RuPaul"></div><div class="jbub"><small>RUPAUL</small>« Mes reines… merci pour ce lip sync. J’ai pris ma décision. »</div>
-   <div class="duo" style="height:34vh;flex:none"><img id="la" src="${fullImg(a.q.id,a.look)}" alt="${a.q.name}" style="animation:none"><img id="lb" src="${fullImg(b.q.id,b.look)}" alt="${b.q.name}" style="animation:none"></div>
+   <div class="duo" style="height:34vh;flex:none"><img id="la" src="${lsImg(a)}" alt="${a.q.name}" style="animation:none"><img id="lb" src="${lsImg(b)}" alt="${b.q.name}" style="animation:none"></div>
    <div id="rev" style="position:relative;min-height:170px;flex:none"><div class="wait">…</div></div>
    <div class="dock" style="position:relative;background:none"><button class="choose" id="wgo" disabled style="opacity:.45">Fin de l’épisode 1</button></div></div>`;
   onMusicAt(15,()=>{if(W.step!=='ls_res')return;(w===a?$('lb'):$('la')).classList.add('dim');$('rev').innerHTML=`<div class="big-reveal">${w.q.name} !</div><div class="react" style="animation-delay:.5s">${w.q.id===q.id?'Tu remportes le lip sync et l’épisode 1 ! Bravo !':'Elle remporte le lip sync et l’épisode 1.'}</div>`;popWord('WINNER !','#ffd400');sparkles(22);const btn=$('wgo');btn.disabled=false;btn.style.opacity=1});
@@ -1892,7 +1897,7 @@ function wdrawG(){
   $('wgo').onclick=()=>{if(last){W.hi=0;actBonus()}else{W.hi=hi+1;wdraw()}};
  }else if(W.step==='g_lsres'){const[a,b]=W.t2,w=W.lsWin,l=W.t2.find(z=>z!==w);W.elim=l;W.elimList=W.elimList||[];if(!W.elimList.includes(l.q.id))W.elimList.push(l.q.id);playOnce('elim2s');
   wk.innerHTML=`<div class="stage"><div class="jtop" style="width:min(100%,calc(30vh*16/9))"><img src="${HV('juge_closeup.jpg')}" alt="RuPaul"></div><div class="jbub"><small>RUPAUL</small>« Ladies… I’ve made my decision. »</div>
-   <div class="duo" style="height:34vh;flex:none"><img id="la" src="${fullImg(a.q.id,a.look)}" alt="${a.q.name}" style="animation:none"><img id="lb" src="${fullImg(b.q.id,b.look)}" alt="${b.q.name}" style="animation:none"></div>
+   <div class="duo" style="height:34vh;flex:none"><img id="la" src="${lsImg(a)}" alt="${a.q.name}" style="animation:none"><img id="lb" src="${lsImg(b)}" alt="${b.q.name}" style="animation:none"></div>
    <div id="rev" style="position:relative;min-height:170px;flex:none"><div class="wait">…</div></div>${dock('Suite','disabled style="opacity:.45"')}</div>`;
   onMusicAt(10,()=>{if(W.step!=='g_lsres')return;$('rev').innerHTML=`<div class="big-reveal">${w.q.name}… shantay, you stay.</div>`;popWord('SHANTAY !',w.q.c);sparkles(14);
    setTimeout(()=>{if(W.step!=='g_lsres')return;(w===a?$('lb'):$('la')).classList.add('dim');$('rev').insertAdjacentHTML('beforeend',`<div class="big-reveal" style="font-size:clamp(22px,6vw,34px);text-shadow:0 0 18px #888">${l.q.name}… sashay away.</div><div class="react" style="animation-delay:.6s">${l.q.id===q.id?'C’est la fin de l’aventure pour toi…':w.q.id===q.id?'Tu restes dans la compétition !':''}</div>`);const bt=$('wgo');bt.disabled=false;bt.style.opacity=1},3200)});
