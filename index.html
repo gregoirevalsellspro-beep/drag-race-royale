@@ -1306,7 +1306,7 @@ function aiDec2(x,song){const st=x.st,mv=movesFor(x.id,song);const best=mv.reduc
  const SG=lsSig(song);d.sig=Math.random()<p?SG.o.reduce((a,o,i)=>o[1]+st[o[2]]*.15>SG.o[a][1]+st[SG.o[a][2]]*.15?i:a,0):Math.floor(Math.random()*3);
  d.incI=Math.floor(Math.random()*LSINC.length);const IC=LSINC[d.incI];d.inc=Math.random()<p?IC.o.reduce((a,o,i)=>st[o[1]]>st[IC.o[a][1]]?i:a,0):Math.floor(Math.random()*3);
  if(st[0]+st[7]>=15&&Math.random()<.25)d.e3='reveal';return d}
-const REVEALS={daisy:6,dafal:6,nenustar:6,mandy:6,mousseleen:6,annetease:6,annie:6};
+const REVEALS={daisy:6,dafal:6,nenustar:6,mandy:6,mousseleen:6,annetease:6,annie:6,endiva:6,misswak:6,reenhard:6,figmilk:6,magdalena:6,amidon:6};
 function rvInit(list){W.rv={};W.rvSong=W.song;list.forEach(x=>{const id=x.q.id,isMe=id===W.q.id,ai=W.aiD&&W.aiD.get(x);if(REVEALS[id]&&(isMe||(ai&&ai.e3==='reveal')))W.rv[id]={n:1+Math.floor(Math.random()*REVEALS[id]),s:0}})}
 function lsImg(x,snap){const r=W.rv&&W.rvSong===W.song&&W.rv[x.q.id];if(!r)return fullImg(x.q.id,x.look);const st=snap&&(x.q.id in snap)?snap[x.q.id]:r.s;return `img/reveal/${x.q.id}_${r.n}_${st>0?'b':'a'}.webp`}
 function rvSet(x,o){const r=W.rv&&W.rv[x.q.id];if(r&&o&&o.rv!=null)r.s=o.rv?1:-1}
