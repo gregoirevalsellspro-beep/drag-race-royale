@@ -1164,7 +1164,7 @@ function wdrawTS(){
  }else if(W.step==='results'){
   playMusic('werkroom');
   if(!W.final){const all=[{q,ts:W.myTS.s,look:W.rLook,rw:sigScore(q.id,W.rLook)*7+q.st[7]*2+Math.random()*10},...W.oTS.map(x=>{const used=[bestLook(x.q.id),x.look];let rl=null,b=-1;LOOKS[x.q.id].forEach(([n])=>{if(used.includes(n))return;const v=sigScore(x.q.id,n)+Math.random();if(v>b){b=v;rl=n}});return {q:x.q,ts:x.s,look:rl,rw:sigScore(x.q.id,rl)*7+x.q.st[7]*2+Math.random()*10}})];
-   all.forEach(a=>a.tot=a.ts*.65+a.rw*.35);all.sort((a,b)=>b.tot-a.tot);W.final=all}
+   window.mpMerge&&mpMerge(all);all.forEach(a=>a.tot=a.ts*.65+a.rw*.35);all.sort((a,b)=>b.tot-a.tot);W.final=all}
   const F=W.final,n=F.length,me=F.findIndex(x=>x.q.id===q.id)+1;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS · ÉPISODE 1</div><h3>${F[0].q.id===q.id?'Tu gagnes l’épisode 1 !':F[0].q.name+' gagne l’épisode 1'}</h3></div>
    <div class="rank">${F.map((x,i)=>`<div class="rk" style="--c:${x.q.c};animation-delay:${(n-i)*.25}s"><span class="p">${i+1}</span><img ${lookSrc(x.q.id,x.look)} alt=""><b style="font-size:14px">${x.q.name}${x.q.id===q.id?' (toi)':''}</b><span class="t ${i<3?'top':i>=n-3?'bot':'safe'}">${i===0?'Gagnante':i<3?'Top':i>=n-3?'Bottom':'Safe'}</span></div>`).join('')}</div>
@@ -3995,7 +3995,7 @@ function wdrawX(){
  }else if(W.step==='x_rwprep'){
   const all=W.cast.map(x=>{const look=x.id===q.id?W.rLook:catPick(x.id,W.cat,W.aiUsed[x.id]);if(x.id!==q.id)W.aiUsed[x.id].push(look);const sc=catScore(x.id,look,W.cat),r=X.res[x.id];
    return {q:x,look,sig:sc,clip:r.clip,rw:sc*7+x.st[7]*2+Math.random()*10}});
-  all.forEach(a=>a.tot=a.clip*.65+a.rw*.35);W.final=all.slice().sort((a,b)=>b.tot-a.tot);W.parade=all.slice().sort(()=>Math.random()-.5);W.pi=0;W.step='x_rwshow';return wdraw();
+  window.mpMerge&&mpMerge(all);all.forEach(a=>a.tot=a.clip*.65+a.rw*.35);W.final=all.slice().sort((a,b)=>b.tot-a.tot);W.parade=all.slice().sort(()=>Math.random()-.5);W.pi=0;W.step='x_rwshow';return wdraw();
  }else if(W.step==='x_rwshow'){playMusic('spotlight');const x=W.parade[W.pi];wk.style.setProperty('--c',x.q.c);const lines=rwLines(x);
   wk.innerHTML=`<div class="stage"><div class="cnt">${W.pi+1}/${W.parade.length}</div><div class="conf">${lines.map((l,i)=>`<div style="animation-delay:${.8+i*1.1}s"><small>${x.q.name.toUpperCase()}${me(x)?' (TOI)':''}</small>${l}</div>`).join('')}</div>
    <div class="scene"><img class="q" src="${fullImg(x.q.id,x.look)}" alt="${x.q.name}"></div>${dock(W.pi<W.parade.length-1?'Queen suivante':'Fin du défilé','data-nosfx="1"')}</div>`;
@@ -5056,5 +5056,6 @@ function route(){
 }
 grid();addEventListener('hashchange',route);route();try{if(localStorage.getItem('drr_mute')==='1')$('mute').textContent='🔇'}catch(e){}
 </script>
+<script src="mp.js"></script>
 </body>
 </html>
