@@ -917,7 +917,7 @@ function shDraw(){const wk=$('wk'),q=W.q,S=W.shm;const k=W.kind,L=SHM[k]||SHM.sn
  if(S.ph===1){const last=S.li===L.length-1;
   wk.innerHTML=`<div style="position:relative;flex:1;display:flex;flex-direction:column"><div style="position:relative;width:100%;aspect-ratio:1688/932;background:#120418 url(${PKF('img/mir/tv.jpg')}) center/cover;flex:none"></div><div style="padding:12px 14px"><div style="background:linear-gradient(135deg,rgba(34,10,52,.96),rgba(16,5,28,.96));color:#fff;border-radius:16px;padding:12px 14px;font-weight:700;font-size:15px;line-height:1.4;box-shadow:0 0 0 3px #a855f7;animation:fadein .4s .2s both;opacity:0" key="${S.li}"><small style="display:block;font:800 9px Orbitron,Inter;letter-spacing:.2em;color:#7e22ce">SHE-MAIL · RUPAUL</small>« ${L[S.li]} »</div></div><div style="flex:1"></div>${dock(last?'Retour aux queens':'Suite','data-nosfx="1"')}</div>`;
   $('wgo').onclick=()=>{if(last){S.ph=2}else S.li++;wdraw()};return}
- if(S.ph===2){playMusic('werkroom');const cs=W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5).slice(0,2),R=(SHR[k]||SHR.snatch).slice().sort(()=>Math.random()-.5);
+ if(S.ph===2){playMusic('werkroom');const cs=W.cast.filter(x=>x.id!==q.id&&!(window.mpIsH&&mpIsH(x.id))).sort(()=>Math.random()-.5).slice(0,2),R=(SHR[k]||SHR.snatch).slice().sort(()=>Math.random()-.5);
   wk.innerHTML=`<div class="cnt">DANS LE WERK ROOM</div><div class="conf" style="top:46px">${cs.map((x,i)=>`<div style="--c:${x.c};animation-delay:${.6+i*1.5}s"><small>${x.name.toUpperCase()}</small>${R[i]}</div>`).join('')}</div><div class="arrive" key="shr">${cs.map((x,i)=>`<img src="${oooSrc(x.id)}" alt="${x.name}" style="animation-delay:${i*.25}s">`).join('')}</div>${dock('Suite','data-nosfx="1"')}`;
   $('wgo').onclick=()=>{const own=(SHR[k]||[]).slice(2);W.shKey=W.kind+'_'+W.ep;const ret=W.shRet;W.shm=null;W.hi=0;goConf([[q.id,rnd([...own,...SHC])]],ret)};return}}
 
@@ -1835,6 +1835,7 @@ function wdrawG(){
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{W.mc2[st.k]=+b.dataset.i;wdraw()});
  }else if(W.step==='g_mcres'){playMusic('werkroom');
   if(!W.mcRank){W.mcRank=W.cast.map(x=>{let s=Math.random()*8;MC2.forEach(st=>{let i;if(x.id===q.id)i=W.mc2[st.k];else{i=0;st.o.forEach((o,j)=>{if(o[2]>=0&&x.st[o[2]]+Math.random()*2>x.st[st.o[i][2]]+Math.random()*2)i=j})}const o=st.o[i];s+=o[2]<0?(Math.random()<.5?30:2):x.st[o[2]]*3});return {q:x,s}}).sort((a,b)=>b.s-a.s)}
+  if(window.mpOn&&mpOn()&&mpRank('gmc',W.mcRank,'s')===false)return;
   const R=W.mcRank,[c1,c2]=[R[0].q,R[1].q],me=R.findIndex(x=>x.q.id===q.id);
   wk.innerHTML=`<div class="wtop"><div class="k">MINI CHALLENGE · RÉSULTATS</div><h3>${c1.id===q.id?'Tu gagnes le mini challenge !':c1.name+' gagne le mini challenge'}</h3></div>
    <div class="rank">${R.map((x,i)=>`<div class="rk" style="--c:${x.q.c};animation-delay:${(R.length-i)*.2}s"><span class="p">${i+1}</span><img src="${oooSrc(x.q.id)}" alt=""><b style="font-size:14px">${x.q.name}${x.q.id===q.id?' (toi)':''}</b>${i<2?`<span class="t top">Capitaine</span>`:'<span></span>'}</div>`).join('')}</div>
@@ -1851,13 +1852,14 @@ function wdrawG(){
  }else if(W.step==='g_draft'){playMusic('werkroom');const c1=W.teams[0][0];
   if(!W.tStyle){if(c1.id===q.id){wk.innerHTML=`<div class="wtop"><div class="k">CAPITAINE</div><h3>Quel style pour ton groupe ?</h3></div><div class="scene" style="min-height:0;flex:1"></div>
     <div class="opts">${W.styles.map((s,i)=>`<button class="opt" data-sparkle="1" data-i="${i}"><b>${GG[s].n.toUpperCase()}</b>${GG[s].g} · tenues ${GG[s].cats.join(', ')}</button>`).join('')}</div>`;
-    wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;W.tStyle=[W.styles[i],W.styles[1-i]];wdraw()});return}
-   const sc=s=>Math.max(...LOOKS[c1.id].map(([n])=>ggFit(c1.id,n,s)));W.tStyle=sc(W.styles[0])>=sc(W.styles[1])?W.styles.slice():W.styles.slice().reverse()}
-  ggDraftAuto();
+    wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;W.tStyle=[W.styles[i],W.styles[1-i]];window.mpPub&&mpPub('gstyle',W.tStyle);wdraw()});return}
+   if(window.mpOn&&mpOn()&&mpIsH(c1.id)){const v=mpFrom('gstyle',c1.id);if(v===false)return;W.tStyle=v.slice()}else{
+   const sc=s=>Math.max(...LOOKS[c1.id].map(([n])=>ggFit(c1.id,n,s)));W.tStyle=sc(W.styles[0])>=sc(W.styles[1])?W.styles.slice():W.styles.slice().reverse()}}
+  if(window.mpOn&&mpOn()){if(mpGGDraft()===false)return}else ggDraftAuto();
   if(W.pool.length){wk.innerHTML=`<div class="wtop"><div class="k">${GG[W.tStyle[W.picks%2]].g.toUpperCase()}</div><h3>Choisis une queen</h3></div>
     <div class="react" style="opacity:1;animation:none">Ton groupe : ${W.teams[W.picks%2].map(x=>x.name).join(', ')}</div>
     <div class="opts">${W.pool.map((x,i)=>`<button class="opt" data-i="${i}"><b>${x.name.toUpperCase()}</b>Chant ${'●'.repeat(Math.round(x.st[1]/2))} · Danse ${'●'.repeat(Math.round(x.st[6]/2))} · Écriture ${'●'.repeat(Math.round(x.st[8]/2))}</button>`).join('')}</div>`;
-   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const p=W.pool[+b.dataset.i];W.teams[W.picks%2].push(p);W.pool=W.pool.filter(x=>x!==p);W.picks++;wdraw()});return}
+   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const p=W.pool[+b.dataset.i];window.mpPub&&mpPub('gpick'+W.picks,p.id);W.teams[W.picks%2].push(p);W.pool=W.pool.filter(x=>x!==p);W.picks++;wdraw()});return}
   W.step='g_teams';wdraw();
  }else if(W.step==='g_teams'){playMusic('werkroom');const mt=myT(),capt=W.teams[mt][0];
   wk.innerHTML=`<div class="wtop"><div class="k">LES GROUPES</div><h3>Girl groups</h3></div>
@@ -1880,6 +1882,7 @@ function wdrawG(){
  }else if(W.step==='g_perf'){const ti=W.ti||0,team=W.teams[ti],style=W.tStyle[ti];playMusic('gg_'+style);
   if(!W.ggRes){W.ggRes={};W.teams.forEach((t,i)=>{t.forEach(x=>{const m=W.mem[x.id],look=x.id===q.id?W.gLook:ggPick(x.id,W.tStyle[i],W.aiUsed[x.id]);if(x.id!==q.id)W.aiUsed[x.id].push(look);const r=ggScore(x,m,ggFit(x.id,look,W.tStyle[i]),W.tStyle[i]);W.ggRes[x.id]={...r,look,verse:ggVerse(x.id,m.tone)}});
    const avg=t.reduce((a,x)=>a+W.ggRes[x.id].s,0)/t.length;W.teamAvg=W.teamAvg||[];W.teamAvg[i]=avg;t.forEach(x=>W.ggRes[x.id].tot=W.ggRes[x.id].s*.7+avg*.3)})}
+  if(window.mpOn&&mpOn()){const r=mpShare('gres',{res:W.ggRes,mem:W.mem},{res:W.ggRes[q.id],mem:W.mem[q.id]});if(r===false)return;if(mpOnce('gres')){W.ggRes=r.h.res;W.mem=r.h.mem;Object.entries(r.o).forEach(([id,v])=>{if(v){W.ggRes[id]=v.res;W.mem[id]=v.mem}});W.teams.forEach((t,i)=>{const avg=t.reduce((a,x)=>a+W.ggRes[x.id].s,0)/t.length;W.teamAvg[i]=avg;t.forEach(x=>W.ggRes[x.id].tot=W.ggRes[x.id].s*.7+avg*.3)})}}
   const avg=W.teamAvg[ti];wk.style.setProperty('--c',team[0].c);
   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">GIRL GROUP · ${GG[style].n.toUpperCase()}</div><h3>${GG[style].g}</h3></div>
    ${(()=>{const C=crewSides(style==='rock'?'noir':style==='disco'?'rose':'bleu',2,'cmG');return `<div class="troupe">${C[0]}${team.map((x,i)=>`<img src="${fullImg(x.id,W.ggRes[x.id].look)}" alt="${x.name}" style="animation-delay:${i*.15}s;position:relative;z-index:1">`).join('')}${C[1]}</div>`})()}
@@ -2288,7 +2291,7 @@ function wdrawB(){
    <div class="scene" style="justify-content:space-between;align-items:flex-end;gap:0;padding:0 4px"><div style="height:min(40vh,400px);display:flex;align-items:flex-end;opacity:.95">${wr2Host()}</div><img class="q" src="${oooSrc(x.q.id)}" alt="${x.q.name}" style="height:min(46vh,460px)"></div>${dock(last?'Les résultats':'Lecture suivante','data-nosfx="1"')}</div>`;
   if(x.sty===2&&!x.flop)shadeAt(1200);if(x.q.id===q.id&&rd.clap)shadeAt(3500);setTimeout(()=>{if(W.step==='b_mc'&&W.rd&&W.rd.ri===order.indexOf(x)){popWord(x.flop?'AÏE…':x.s>=60?'READ !':'OK…',x.flop?'#888':x.q.c);if(x.s>=60&&!x.flop)sparkles(10)}},2100);
   $('wgo').onclick=()=>{if(last){W.step='b_mcres'}else W.rd.ri++;wdraw()};
- }else if(W.step==='b_mcres'){playMusic('werkroom');const R=W.rd.res,w=R[0],me=R.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;
+ }else if(W.step==='b_mcres'){playMusic('werkroom');if(window.mpOn&&mpOn()&&mpRankE('bmc',W.rd.res,'s')===false)return;const R=W.rd.res,w=R[0],me=R.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS DU MINI CHALLENGE</div><h3>${w.q.id===q.id?'Tu gagnes le mini challenge !':w.q.name+' gagne le mini challenge'}</h3></div>
   <div class="podium">${R.slice(0,3).map((x,i)=>`<div class="pod p${i}" style="--c:${x.q.c}"><div class="rk">${i+1}</div><img src="${oooSrc(x.q.id)}" alt=""><span>${x.q.name}</span></div>`).join('')}</div>
   <div class="react" style="animation-delay:.6s">${w.q.id===q.id?'Ton avantage : un point de temps en plus dans le werk room pour ta tenue faite main.':'Tu termines '+me+'e sur '+R.length+'.'}</div>${dock('La suite')}`;
@@ -2463,7 +2466,7 @@ function wdrawR(){
   host(W.lala?['Hello, hello, hello ! Bonjour mes All Stars ! Vous avez bien dormi ? Ça ne se voit pas.','Pour le mini challenge, vous allez poser pour la couverture du magazine « All Stars Royale ».','Le shoot des légendes ! Quatre clichés, un photographe très exigeant. La meilleure remporte un avantage pour le maxi challenge.']:['Hello, hello, hello ! Bonjour mes reines ! Vous avez bien dormi ? Ça ne se voit pas.','Pour le mini challenge de cette semaine, on part en shooting photo… mais pas n’importe lequel.','Ce sera le shoot impossible ! Une contrainte surprise, une seule photo. La meilleure remporte un avantage pour le maxi challenge.'],'Au studio photo',()=>{R.cs=rnd(ROCS);R.sh=null;W.step='r_mc';wdraw()});
  }else if(W.step==='r_mc'){playMusic('werkroom');const C=R.cs;R.sh=R.sh||{};
   shootDraw(wk,dock,{kind:W.lala?'aslegend':'roast',ctx:W.lala?{intro:'Couverture du magazine All Stars Royale. Le photographe n’a que quatre clichés.'}:{C:C[1].charAt(0)+C[1].slice(1).toLowerCase()+' !',best:{ventilo:2,pluie:1,perruque:0}[C[0]],intro:'La contrainte : '+C[2]},state:R.sh,img:oooSrc(q.id),cls:'ro-'+C[0],done:sc=>{R.mc=W.cast.map(x=>({q:x,p:'',s:x.id===q.id?x.st[0]*2+x.st[7]*3+x.st[4]*1.5+sc*.8+Math.random()*8:aiShoot(x)})).sort((a,b)=>b.s-a.s);W.step='r_mcres';wdraw()}});
- }else if(W.step==='r_mcres'){playMusic('werkroom');const M=R.mc,w=M[0],me=M.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;
+ }else if(W.step==='r_mcres'){playMusic('werkroom');if(window.mpOn&&mpOn()&&mpRankE('rmc',R.mc,'s')===false)return;const M=R.mc,w=M[0],me=M.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS DU MINI CHALLENGE</div><h3>${w.q.id===q.id?'Tu gagnes le mini challenge !':w.q.name+' gagne le mini challenge'}</h3></div>
   <div class="podium">${M.slice(0,3).map((x,i)=>`<div class="pod p${i}" style="--c:${x.q.c}"><div class="rk">${i+1}</div>${podShot(x,i,W.lala?'aslegend':'roast',R.sh)}<span>${x.q.name}</span></div>`).join('')}</div>
   <div class="react" style="animation-delay:.6s">${w.q.id===q.id?'Ton avantage : tu choisis ta place dans l’ordre de passage du roast.':'Tu termines '+me+'e sur '+M.length+'.'}</div>${dock('La suite')}`;
@@ -2484,9 +2487,10 @@ function wdrawR(){
  }else if(W.step==='r_order'){playMusic('r_bed');const n=W.cast.length;
   wk.innerHTML=`<div class="wtop"><div class="k">TON AVANTAGE</div><h3>À quel moment passes-tu ?</h3></div><div style="flex:1"></div>
    <div class="opts"><button class="opt" data-s="0"><b>J’OUVRE LE ROAST</b>Moins de pression, mais le public est encore froid.</button><button class="opt" data-s="${Math.floor(n/2)}"><b>AU MILIEU</b>La salle est chaude. Aucun risque, aucun bonus.</button><button class="opt" data-s="${n-1}"><b>JE CLÔTURE</b>Si tu fais rire, tu marques les esprits. Sinon, c’est le souvenir qui reste.</button></div>`;
-  wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{R.slot=+b.dataset.s;W.step='r_prep';wdraw()});
- }else if(W.step==='r_prep'){const n=W.cast.length,others=W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5);if(R.slot==null)R.slot=Math.floor(Math.random()*n);
-  const order=[...others];order.splice(R.slot,0,q);R.order=order;R.res={};order.forEach((x,i)=>{const J=x.id===q.id?R.J:roAI(x);J.forEach(j=>{if(!j.line)j.line=roLine(j.t,j.s)});R.res[x.id]={J,slot:i,ro:roScore(J,i,n),flops:J.filter(j=>j.flop).length}});
+  wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{R.slot=+b.dataset.s;window.mpPub&&mpPub('rslot',R.slot);W.step='r_prep';wdraw()});
+ }else if(W.step==='r_prep'){const n=W.cast.length;let order;if(window.mpOn&&mpOn()){const w=W.mcWin;let sl=null;if(w&&mpIsH(w.id)){sl=w.id===q.id?R.slot:mpFrom('rslot',w.id);if(sl===false)return}order=mpOrder('roast');if(sl!=null){const wi=order.findIndex(x=>x.id===w.id);const [wq]=order.splice(wi,1);order.splice(sl,0,wq)}R.slot=order.findIndex(x=>x.id===q.id)}else{const others=W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5);if(R.slot==null)R.slot=Math.floor(Math.random()*n);
+  order=[...others];order.splice(R.slot,0,q)}R.order=order;R.res={};order.forEach((x,i)=>{const J=x.id===q.id?R.J:roAI(x);J.forEach(j=>{if(!j.line)j.line=roLine(j.t,j.s)});R.res[x.id]={J,slot:i,ro:roScore(J,i,n),flops:J.filter(j=>j.flop).length}});
+  if(window.mpOn&&mpOn()){const r=mpShare('rres',R.res,R.res[q.id]);if(r===false)return;Object.assign(R.res,r.h);Object.entries(r.o).forEach(([id,v])=>{if(v)R.res[id]=v})}
   R.ji=0;W.tsi=0;W.step='r_stage';return wdraw();
  }else if(W.step==='r_stage'){
   stageIntro({k:'MAXI CHALLENGE N°'+EPN(),v:W.lala?'Le Roast de Drag Race Royale':'Le Roast de RuPaul',lines:W.lala?['Bonsoir, bonsoir ! Bienvenue au Roast de… Drag Race Royale !','Ce soir, mes All Stars vont roaster l’émission qui les a rendues célèbres. Le jury, le werk room… et moi. Qu’elles n’oublient pas qui décide à la fin. Que le roast commence !']:['Bonsoir, bonsoir ! Bienvenue au Roast de… moi-même !','Ce soir, mes reines vont essayer de me faire rire. Et pour ça, elles vont devoir être drôles, intelligentes… et très, très courageuses. Que le roast commence !'],btn:'Que le roast commence',music:'r_intro',done:()=>{R.ji=0;W.step='r_perf';wdraw()}});
@@ -2500,7 +2504,7 @@ function wdrawR(){
   $('wgo').onclick=()=>{if(last){R.oi=0;W.step='r_others'}else R.ji++;wdraw()};
  }else if(W.step==='r_others'){playMusic('r_bed');const others=R.order.filter(x=>x.id!==q.id);
   const best=others.map(x=>{const J=R.res[x.id].J;return {x,j:J.slice().sort((a,b)=>b.l-a.l)[0],w:J.slice().sort((a,b)=>a.l-b.l)[0],ro:R.res[x.id].ro}});
-  const top=best.slice().sort((a,b)=>b.ro-a.ro),pick=[top[0],top[top.length-1],top[1]].filter((v,i,a)=>v&&a.indexOf(v)===i),c=pick[R.oi||0],lastO=(R.oi||0)===pick.length-1,good=c.ro>=55,jj=good?c.j:c.w;wk.style.setProperty('--c',c.x.c);
+  const top=best.slice().sort((a,b)=>b.ro-a.ro);let pick=[top[0],top[top.length-1],top[1]].filter((v,i,a)=>v&&a.indexOf(v)===i);if(window.mpOn&&mpOn()){const all=R.order.map(x=>{const J=R.res[x.id].J;return {x,j:J.slice().sort((a,b)=>b.l-a.l)[0],w:J.slice().sort((a,b)=>a.l-b.l)[0],ro:R.res[x.id].ro}}),ai=all.filter(z=>!mpIsH(z.x.id)).sort((a,b)=>b.ro-a.ro),keep=[ai[0],ai[ai.length-1]];pick=all.filter(z=>mpIsH(z.x.id)||keep.includes(z))}const c=pick[R.oi||0],lastO=(R.oi||0)===pick.length-1,good=c.ro>=55,jj=good?c.j:c.w;wk.style.setProperty('--c',c.x.c);
   wk.innerHTML=`<div class="stage" style="${RST}"><div class="cnt">LE RESTE DU ROAST · ${(R.oi||0)+1}/${pick.length}</div><div class="conf" style="top:46px"><div style="--c:${c.x.c};animation-delay:.5s"><small>${c.x.name.toUpperCase()} → ${roName(jj.t).toUpperCase()}</small>« ${jj.line} »</div><div style="--c:${jj.flop?'#888':'#ffd400'};animation-delay:2s"><small>RÉACTION</small>${rnd(RORX[jj.k])}</div></div>
    <div class="scene" style="align-items:flex-end;padding:0 4px">${podScene(fullImg(c.x.id,bestLook(c.x.id)))}</div>${dock(lastO?'Fin du roast':'Queen suivante','data-nosfx="1"')}</div>`;
   if(jj.s===2)shadeAt(1200);setTimeout(()=>{if(W.step==='r_others'&&R.oi===pick.indexOf(c)){popWord(jj.k==='carton'?'HAHAHA !':jj.k==='flop'?'…':'HAHA !',jj.flop?'#888':c.x.c)}},2100);
@@ -2643,6 +2647,25 @@ function snSet(spk,txt,hl){const S=W.sn,n=S.seat.length;const P=(x,y)=>`left:${x
  if(txt){let sx,sy,c;if(spk==='ru'){sx=158;sy=70;c='#ffd400'}else{const i=S.seat.findIndex(z=>z.id===spk);sx=SEATS[i][0];sy=SEATS[i][1]-(i<4?182:198);c=S.seat[i].c}
   const lx=Math.min(67,Math.max(33,sx/16.71));h+=`<div key="${Math.random()}" style="position:absolute;left:${lx}%;top:${sy/9.41}%;transform:translate(-50%,-100%);width:64%;background:linear-gradient(135deg,rgba(34,10,52,.96),rgba(16,5,28,.96));color:#fff;border-radius:12px;padding:7px 9px;font:700 12px/1.3 Inter,sans-serif;box-shadow:0 0 0 2px ${c};z-index:5;animation:fadein .35s both"><small style="display:block;font:800 8px Orbitron,Inter,sans-serif;letter-spacing:.15em;color:${c==='#ffd400'?'#a07a00':c};margin-bottom:2px">${spk==='ru'?'RUPAUL':SNC[spk][S.ch[spk]].toUpperCase()+' ('+W.cast.find(z=>z.id===spk).name+')'}</small>${txt}</div>`}
  h+=`</div></div>`;if(hl)h+=`<div class="react" style="opacity:1;animation:none;padding-top:8px">${hl}</div>`;return h}
+function snGameMP(wk,dock){const q=W.q,S=W.sn;
+ if(!S.mpok){const v=mpSync('snc',{c:S.myc,a:S.ang});if(v===false)return;Object.entries(v).forEach(([id,o])=>{S.ch[id]=o.c;S.angs[id]=o.a});const H=W.cast.filter(x=>mpIsH(x.id)),rest=mpOrder('snseat').filter(x=>!mpIsH(x.id));S.seat=[...H,...rest].slice(0,Math.max(8,H.length));S.mpok=1}
+ const Qq=S.qs[S.qi],qi=SNQ.indexOf(Qq);
+ if(S.ph===-1){wk.innerHTML=snSet('ru','Bonsoir, bonsoir ! Bienvenue au Snatch Game ! Je vais lire une phrase à trous, et nos stars vont la compléter. La plus drôle gagne mon cœur. Que le jeu commence !','Les stars prennent place…')+dock('Première question');$('wgo').onclick=()=>{S.ph=0;wdraw()};return}
+ if(!S.cur||S.cur.qi!==S.qi){const aiP=S.seat.filter(x=>!mpIsH(x.id)),ai=mpWith('snai'+S.qi,()=>aiP.slice().sort(()=>Math.random()-.5).slice(0,2));S.cur={qi:S.qi,seq:[...ai.map(x=>x.id),...S.seat.filter(x=>mpIsH(x.id)).map(x=>x.id)]};
+  W.cast.forEach(x=>{if(mpIsH(x.id))return;mpWith('sna'+S.qi+x.id,()=>{const o=rnd(W.cast.filter(z=>z.id!==x.id));const t=x.st[2]>=8?rnd(['p','a','c','perso']):rnd(['perso','perso','p','a']);S.res[x.id].A[S.qi]=snAns(x,S.ch[x.id],t,S.angs[x.id],qi,o)})})}
+ if(S.ph===0){wk.innerHTML=snSet('ru',`Phrase ${S.qi+1} : « ${Qq.q} »`,`Phrase à trous ${S.qi+1} sur 3`)+dock('Réponses');$('wgo').onclick=()=>{S.ph=1;wdraw()};return}
+ const seq=S.cur.seq,k=S.ph-1,id=seq[k],lastK=k>=seq.length-1;
+ const next=()=>{if(!lastK){S.ph++;return wdraw()}if(S.qi<2){S.qi++;S.ph=0;return wdraw()}W.cast.forEach(x=>{const A=S.res[x.id].A.filter(Boolean);S.res[x.id].A=A;S.res[x.id].sn=A.length?Math.round(A.reduce((a,z)=>a+z.l,0)/A.length):40;S.res[x.id].flops=A.filter(z=>z.flop).length});W.step='s_end';wdraw()};
+ const reveal=x=>{const A=S.res[x.id].A[S.qi];wk.innerHTML=snSet(x.id,A.line,rnd(SNRX[A.k]))+dock(lastK?(S.qi<2?'Phrase suivante':'Fin du Snatch Game'):'Suite','data-nosfx="1"');setTimeout(()=>{if(W.step==='s_game'&&A.k==='carton')popWord('HAHA !',x.c)},900);$('wgo').onclick=next};
+ const x=Q.find(z=>z.id===id);
+ if(id===q.id){if(!S.res[q.id].A[S.qi]){const o=rnd(W.cast.filter(z=>z.id!==q.id));S.opts=S.opts&&S.opts.qi===S.qi?S.opts:{qi:S.qi,o,A:SNT.map(t=>snAns(q,S.myc,t[0],S.ang,qi,o))};const best=S.hint?S.opts.A.reduce((a,b)=>b.exp>a.exp?b:a).t:null;
+   wk.innerHTML=snSet('ru','Et toi, '+SNC[q.id][S.myc]+' ? Complète : « '+Qq.q+' »')+`<div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:10px">${SNT.map((t,i)=>`<button class="opt" data-i="${i}" style="${best===t[0]?'box-shadow:0 0 0 2px #ffd400':''};font-size:13px"><b>${t[1]}</b>« ${S.opts.A[i].line} »</button>`).join('')}</div>${S.joker&&!S.jUsed?`<div style="text-align:center;padding:0 0 14px"><button class="opt" id="jok" style="display:inline-block;padding:8px 14px;font-size:13px">Utiliser mon joker</button></div>`:''}`;
+   if($('jok'))$('jok').onclick=()=>{S.jUsed=1;S.hint=1;wdraw()};
+   wk.querySelectorAll('.opt[data-i]').forEach(b=>b.onclick=()=>{S.hint=0;const A=S.opts.A[+b.dataset.i];S.res[q.id].A[S.qi]=A;mpPub('sna'+S.qi,A);wdraw()});return}
+  return reveal(q)}
+ if(mpIsH(id)&&!S.res[id].A[S.qi]){const v=mpFrom('sna'+S.qi,id);if(v===false)return;S.res[id].A[S.qi]=v}
+ if(!S.res[id].A[S.qi]){next();return}
+ reveal(x)}
 function wdrawS(){
  const q=W.q,wk=$('wk'),S=W.sn;wk.style.setProperty('--c',q.c);
  const dock=(lbl,attr='')=>`<div class="dock" style="position:relative;background:none"><button class="choose" id="wgo" ${attr}>${lbl}</button></div>`;
@@ -2683,7 +2706,7 @@ function wdrawS(){
    <div class="scene" style="min-height:0;flex:1"><div style="display:flex;align-items:flex-end;justify-content:center;width:100%"><div style="height:min(24vh,250px);display:flex;align-items:flex-end;margin-right:auto">${wr2Host()}</div><img class="q" style="height:min(28vh,300px);animation:none" src="${oooSrc(q.id)}" alt="${q.name}"><img style="height:min(20vh,210px);margin-left:-6%;align-self:center;transform:rotate(-8deg);filter:drop-shadow(0 6px 8px #000)" src="img/pup/${T.id}.webp" alt="Marionnette"></div></div>
    ${((S.ps===2||S.pf===2)?shadeAt(200):0,setTimeout(()=>{if(W.step==='s_mc')playSfx(me.fl?'crickets':good?'laugh_big':'laugh',me.fl?.7:.75)},(S.ps===2||S.pf===2)?2900:700),(S.pf===0&&S.pfOk?ruLaugh(1500):0),'')}<div class="react" style="animation-delay:1.2s">${S.ps===2?(T.name+' fait semblant de rire. Elle ne rit pas du tout.'):S.ps===0?(T.name+' trouve ça mignon. Elle t’envoie un bisou.'):(T.name+' lève les yeux au ciel… mais elle sourit.')}</div>${dock('Les résultats')}`;
   $('wgo').onclick=()=>{W.step='s_mcres';wdraw()};
- }else if(W.step==='s_mcres'){playMusic('werkroom');const M=S.mc,w=M[0],me=M.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;S.joker=w.q.id===q.id;
+ }else if(W.step==='s_mcres'){playMusic('werkroom');if(window.mpOn&&mpOn()&&mpRankE('smc',S.mc,'sc')===false)return;const M=S.mc,w=M[0],me=M.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;S.joker=w.q.id===q.id;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS DU MINI CHALLENGE</div><h3>${w.q.id===q.id?'Tu gagnes le mini challenge !':w.q.name+' gagne le mini challenge'}</h3></div>
   <div class="podium">${M.slice(0,3).map((x,i)=>`<div class="pod p${i}" style="--c:${x.q.c}"><div class="rk">${i+1}</div><img src="${oooSrc(x.q.id)}" alt=""><span>${x.q.name}</span></div>`).join('')}</div>
   <div class="react" style="animation-delay:.6s">${S.joker?'Ton avantage : un joker. Pendant le Snatch Game, il te montrera la meilleure réponse, une fois.':'Tu termines '+me+'e sur '+M.length+'.'}</div>${dock('La suite')}`;
@@ -2698,12 +2721,12 @@ function wdrawS(){
    <div class="opts">${SNANG.map((a,i)=>`<button class="opt" data-i="${i}"><b>${a[1]}</b>${a[2]}</button>`).join('')}</div>`;
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{S.ang=SNANG[+b.dataset.i][0];
    S.ch={};S.angs={};W.cast.forEach(x=>{if(x.id===q.id){S.ch[x.id]=S.myc;S.angs[x.id]=S.ang}else{const f=SNFIT[x.id];S.ch[x.id]=Math.random()<.7?f.indexOf(Math.max(...f)):Math.floor(Math.random()*3);S.angs[x.id]=x.st[2]>=8?rnd(['trash','absurde','fidele']):rnd(['fidele','fidele','absurde'])}});
-   S.seat=[q,...W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5)].slice(0,8).sort(()=>Math.random()-.5);S.qs=SNQ.slice().sort(()=>Math.random()-.5).slice(0,3);S.qi=0;S.ph=0;S.res={};W.cast.forEach(x=>S.res[x.id]={A:[]});W.step='s_logo';wdraw()});
+   S.seat=[q,...W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5)].slice(0,8).sort(()=>Math.random()-.5);S.qs=SNQ.slice().sort(()=>Math.random()-.5).slice(0,3);S.qi=0;S.ph=0;S.res={};W.cast.forEach(x=>S.res[x.id]={A:[]});window.mpPub&&mpPub('snc',{c:S.myc,a:S.ang});W.step='s_logo';wdraw()});
  }else if(W.step==='s_logo'){playMusic('snatch');
   wk.innerHTML=`<div class="jfull" style="background:#0a1636 url(img/snatch_logo.webp) center/contain no-repeat;align-items:center;justify-content:flex-end"><div style="flex:1"></div>${dock('Sur le plateau')}</div>`;
   setTimeout(()=>{if(W.step==='s_logo')sparkles(16)},400);
   $('wgo').onclick=()=>{S.ph=-1;W.step='s_game';wdraw()};
- }else if(W.step==='s_game'){playMusic('snatch');const Q=S.qs[S.qi],qi=SNQ.indexOf(Q),others=S.seat.filter(x=>x.id!==q.id);
+ }else if(W.step==='s_game'){playMusic('snatch');if(window.mpOn&&mpOn())return snGameMP(wk,dock);const Q=S.qs[S.qi],qi=SNQ.indexOf(Q),others=S.seat.filter(x=>x.id!==q.id);
   if(S.ph===-1){wk.innerHTML=snSet('ru','Bonsoir, bonsoir ! Bienvenue au Snatch Game ! Je vais lire une phrase à trous, et nos stars vont la compléter. La plus drôle gagne mon cœur. Que le jeu commence !','Les stars prennent place…')+dock('Première question');$('wgo').onclick=()=>{S.ph=0;wdraw()};return}
   if(!S.cur||S.cur.qi!==S.qi){const ai=others.slice().sort(()=>Math.random()-.5).slice(0,2);S.cur={qi:S.qi,ai};W.cast.forEach(x=>{if(x.id===q.id)return;const o=rnd(W.cast.filter(z=>z.id!==x.id));const t=x.st[2]>=8?rnd(['p','a','c','perso']):rnd(['perso','perso','p','a']);S.res[x.id].A.push(snAns(x,S.ch[x.id],t,S.angs[x.id],qi,o))})}
   const ai=S.cur.ai;
@@ -2858,21 +2881,23 @@ function wdrawP(){
   host(['Hello, hello, hello ! Bonjour mes reines ! Cette semaine, on parle business.','Pour le mini challenge, je vais vous donner un objet improbable. Vous avez une photo pour le rendre désirable.','La gagnante aura un gros avantage pour le maxi challenge. Allez, au studio !'],'Au studio photo',()=>{P.cs=rnd(PMC);P.pose=null;P.sh=null;W.step='p_mc';wdraw()});
  }else if(W.step==='p_mc'){playMusic('werkroom');const C=P.cs;P.sh=P.sh||{};
   shootDraw(wk,dock,{kind:'pub',ctx:{P:C[1].toLowerCase(),id:C[0],best:{chic:0,sexy:1,drole:2}[C[3]],intro:'L’objet : '+C[1].toLowerCase()+'. '+C[2]},state:P.sh,img:oooSrc(q.id),done:sc=>{P.mc=W.cast.map(x=>({q:x,p:'',s:x.id===q.id?x.st[0]*2+x.st[7]*3+x.st[2]*1.5+sc*.8+Math.random()*8:aiShoot(x)})).sort((a,b)=>b.s-a.s);W.step='p_mcres';wdraw()}});
- }else if(W.step==='p_mcres'){playMusic('werkroom');const M=P.mc,w=M[0],me=M.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;
+ }else if(W.step==='p_mcres'){playMusic('werkroom');if(window.mpOn&&mpOn()&&mpRankE('pmc',P.mc,'s')===false)return;const M=P.mc,w=M[0],me=M.findIndex(x=>x.q.id===q.id)+1;W.mcWin=w.q;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS DU MINI CHALLENGE</div><h3>${w.q.id===q.id?'Tu gagnes le mini challenge !':w.q.name+' gagne le mini challenge'}</h3></div>
   <div class="podium">${M.slice(0,3).map((x,i)=>`<div class="pod p${i}" style="--c:${x.q.c}"><div class="rk">${i+1}</div>${podShot(x,i,'pub',P.sh)}<span>${x.q.name}</span></div>`).join('')}</div>
   <div class="react" style="animation-delay:.6s">${w.q.id===q.id?'Ton avantage : tu choisis en premier le produit de ton équipe.':'Tu termines '+me+'e sur '+M.length+'.'}</div>${dock('La suite')}`;
-  $('wgo').onclick=()=>{const L=[[w.q.id,cfLine(w.q.id,'shootwin')]];if(w.q.id!==q.id)L.push([q.id,cfLine(q.id,'shootlose')]);W.hi=0;pubTeams();goConf(L,'p_ann')};
+  $('wgo').onclick=()=>{const L=[[w.q.id,cfLine(w.q.id,'shootwin')]];if(w.q.id!==q.id)L.push([q.id,cfLine(q.id,'shootlose')]);W.hi=0;(window.mpOn&&mpOn())?mpWith('pteams',pubTeams):pubTeams();goConf(L,'p_ann')};
  }else if(W.step==='p_ann'){playMusic('werkroom');const w=W.mcWin;
   host([`Bravo, ${w.name} ! Ta photo m’a donné envie d’acheter n’importe quoi. Ton avantage : tu choisis en premier le produit de ton équipe.`,'Le maxi challenge de cette semaine : la pub télé ! Par équipes, vous allez tourner un spot de trente secondes pour un produit… disons… révolutionnaire.',`Il y aura ${P.teams.length} équipes. Réalisatrice, star du spot, voix-off : à vous de vous répartir les rôles.`,`Et pour le runway, la catégorie est : « ${W.cat} ». Bonne chance… et don’t f*** it up !`],'Les équipes',()=>{W.step='p_team';wdraw()});
  }else if(W.step==='p_team'){playMusic('werkroom');const T=myT(),win=W.mcWin.id===q.id;
+  if(window.mpOn&&mpOn()&&!win&&mpIsH(W.mcWin.id)){const wt=P.teams.find(t=>t.m.some(x=>x.id===W.mcWin.id));if(!wt.p){const v=mpFrom('pwin',W.mcWin.id);if(v===false)return;const p=PRODS.find(z=>z.n===v.p);if(p){if(!P.prods.includes(p))P.prods.push(p);wt.p=p;wt.myst=v.myst}}}
   if(win&&!T.p){wk.innerHTML=`<div class="wtop"><div class="k">TON AVANTAGE</div><h3>Quel produit pour ton équipe ?</h3></div>
     <div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${P.prods.map((p,i)=>`<button class="opt" data-i="${i}" style="text-align:center"><img src="${pimg(p)}" alt="" style="width:100%;max-width:150px;aspect-ratio:1;object-fit:contain;display:block;margin:0 auto 6px"><b>${p.n.toUpperCase()}</b>${p.d}</button>`).join('')}<button class="opt" data-i="-1" style="text-align:center"><div style="font-size:64px;line-height:1.3">🎲</div><b>PRODUIT MYSTÈRE</b>Un produit tiré au hasard. Risqué… mais l’effet surprise peut payer.</button></div>`;
-   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i<0){const pool=PRODS.filter(p=>!P.prods.includes(p));const p=rnd(pool.length?pool:PRODS);if(!P.prods.includes(p))P.prods.push(p);T.p=p;T.myst=1;P.spin=0}else T.p=P.prods[i];wdraw()});return}
+   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i<0){const pool=PRODS.filter(p=>!P.prods.includes(p));const p=rnd(pool.length?pool:PRODS);if(!P.prods.includes(p))P.prods.push(p);T.p=p;T.myst=1;P.spin=0}else T.p=P.prods[i];window.mpPub&&mpPub('pwin',{p:T.p.n,myst:!!T.myst});wdraw()});return}
   if(!win&&!P.spun){if(!P.assigned){const wt=P.teams.find(t=>t.m.some(x=>x.id===W.mcWin.id));if(!wt.p)wt.p=rnd(P.prods);P.teams.forEach(t=>{if(!t.p){const free=P.prods.filter(p=>!P.teams.some(z=>z.p===p));t.p=rnd(free.length?free:P.prods)}});P.assigned=1}
    const names=PRODS.map(p=>p.n);wk.innerHTML=`<div class="wtop"><div class="k">TIRAGE AU SORT</div><h3>Le produit de ton équipe…</h3></div><div class="scene" style="min-height:0;flex:1;align-items:center;justify-content:center"><div id="spn" style="font:900 26px Inter,sans-serif;color:#ffd400;text-align:center;padding:20px">…</div></div>`;
    let k=0;const iv=setInterval(()=>{const e=$('spn');if(!e||W.step!=='p_team'){clearInterval(iv);return}e.textContent=names[k++%names.length];if(k>16){clearInterval(iv);e.textContent=T.p.n;popWord('!','#ffd400');setTimeout(()=>{P.spun=1;if(W.step==='p_team')wdraw()},900)}},110);return}
   if(!P.assigned){if(!win){const wt=P.teams.find(t=>t.m.some(x=>x.id===W.mcWin.id));wt.p=P.prods.slice().sort((a,b)=>Math.random()-.5)[0]}P.teams.forEach(t=>{if(!t.p){const free=P.prods.filter(p=>!P.teams.some(z=>z.p===p));t.p=rnd(free)}});P.assigned=1}
+  if(window.mpOn&&mpOn()){const r=mpShare('pprod',P.teams.map(t=>[t.p.n,!!t.myst]),null);if(r===false)return;if(mpOnce('pprod'))r.h.forEach(([n,m],i)=>{const p=PRODS.find(z=>z.n===n);if(p&&P.teams[i]){if(!P.prods.includes(p))P.prods.push(p);P.teams[i].p=p;P.teams[i].myst=m}})}
   wk.innerHTML=`<div class="wtop"><div class="k">LES ÉQUIPES</div><h3>Ton équipe : ${T.p.n}</h3></div>
    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px;max-width:620px;margin:0 auto;width:100%">${P.teams.map((t,i)=>`<div style="background:rgba(255,255,255,${i===P.my?.14:.06});border:2px solid ${i===P.my?q.c:'transparent'};border-radius:14px;padding:8px;text-align:center"><img src="${pimg(t.p)}" alt="" style="width:70px;height:70px;object-fit:contain"><div style="font-weight:800;font-size:13px">${t.p.n}</div><div style="font-size:12px;opacity:.85">${t.m.map(x=>x.name+(x.id===q.id?' (toi)':'')).join(', ')}</div></div>`).join('')}</div>
    <div class="react" style="animation-delay:.4s">${T.p.d}</div>${dock('Choisir mon rôle')}`;
@@ -2905,7 +2930,7 @@ function wdrawP(){
    <div class="scene"><img class="q" src="${fullImg(q.id,myCL())}" alt="${q.name}" style="animation:none;height:min(40vh,420px)"></div>${dock(last?'Fin du tournage':'Prise suivante','data-nosfx="1"')}</div>`;
   setTimeout(()=>{if(W.step==='p_shoot'&&P.er===R){popWord(R.g?(R.risk?'GÉNIAL !':'COUPEZ !'):'OUPS…',R.g?q.c:'#888');if(R.g&&R.risk)sparkles(10)}},500);
   $('wgo').onclick=()=>{P.er=null;if(last){pubScore();P.order=P.teams.map((t,i)=>i).filter(i=>i!==P.my).sort(()=>Math.random()-.5);P.order.push(P.my);P.ti=0;W.mirRet='p_tv';W.mirSay=1;W.step='mirror';W.mir=null}else P.ei++;wdraw()};
- }else if(W.step==='p_tv'){playMusic('pub');const ti=P.order[P.ti],t=P.teams[ti],last=P.ti===P.order.length-1,sc=t.score,k=sc>=26?'top':sc>=14?'mid':'low';wk.style.setProperty('--c',t.m[0].c);
+ }else if(W.step==='p_tv'){playMusic('pub');if(window.mpOn&&mpOn()&&mpPubSync()===false)return;const ti=P.order[P.ti],t=P.teams[ti],last=P.ti===P.order.length-1,sc=t.score,k=sc>=26?'top':sc>=14?'mid':'low';wk.style.setProperty('--c',t.m[0].c);
   wk.innerHTML=`<div class="wtop"><div class="k">DIFFUSION · SPOT ${P.ti+1}/${P.order.length}</div><h3>${t.p.n}${ti===P.my?' (ton équipe)':''}</h3></div>
    <div style="position:relative;margin:0 auto;width:min(94%,620px);aspect-ratio:16/10;border:10px solid #222;border-radius:22px;box-shadow:0 0 0 3px #555,0 10px 30px rgba(0,0,0,.6);${SET};overflow:hidden">
     ${t.m.map((x,i)=>{const pos=t.m.length===2?['-6%','auto','auto','-6%']:[['-8%','auto'],['auto','-8%'],['14%','auto']][i];const L=t.m.length===2?(i?'auto':'-6%'):pos[0],Rr=t.m.length===2?(i?'-6%':'auto'):pos[1];return `<div style="position:absolute;bottom:-4%;height:118%;aspect-ratio:2/3;left:${L};right:${Rr};z-index:${i===2?1:2};animation:lg .8s ${.5+i*.3}s both"><img src="${fullImg(x.id,bestLook(x.id))}" alt="" style="width:100%;height:100%;object-fit:contain"></div>`}).join('')}
@@ -3102,7 +3127,7 @@ function wdrawM(){
    <div class="verses" style="flex:none;margin-top:8px"><div style="--c:#ff2d95"><small>MICHELLE VISAGE</small>« ${good?(RUS.drac?'Ça, c’est une voix de comtesse ! Bravo.':'Ça, c’est une voix de Rusical ! Bravo.'):rk<=Math.ceil(R.aud.length/2)?'Pas mal. Il faudra travailler les aigus.':'Ma chérie… on va beaucoup répéter.'} »</div></div>${dock('Les résultats')}`;
   setTimeout(()=>{if(W.step==='m_aud'){popWord(good?'BRAVO !':'HUM…',good?q.c:'#888');if(good)sparkles(10)}},500);
   $('wgo').onclick=()=>{W.step='m_audres';wdraw()};
- }else if(W.step==='m_audres'){playMusic('a_cast');const A=R.aud,w=A[0],me=A.findIndex(a=>a.q.id===q.id)+1;W.mcWin=w.q;
+ }else if(W.step==='m_audres'){playMusic('a_cast');if(window.mpOn&&mpOn()&&mpRankE('maud',R.aud,'s')===false)return;const A=R.aud,w=A[0],me=A.findIndex(a=>a.q.id===q.id)+1;W.mcWin=w.q;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS DE L’AUDITION</div><h3>${w.q.id===q.id?'Tu gagnes l’audition !':w.q.name+' gagne l’audition'}</h3></div>
   <div class="podium">${A.slice(0,3).map((x,i)=>`<div class="pod p${i}" style="--c:${x.q.c}"><div class="rk">${i+1}</div><img src="${oooSrc(x.q.id)}" alt=""><span>${x.q.name}</span></div>`).join('')}</div>
   <div class="react" style="animation-delay:.6s">${w.q.id===q.id?'Ton avantage : tu choisis ton rôle en premier, personne ne peut te le prendre.':'Tu termines '+me+'e sur '+A.length+'. Celles qui sont devant toi ont la priorité sur les rôles.'}</div>${dock('La distribution')}`;
@@ -3124,7 +3149,7 @@ function wdrawM(){
   wk.innerHTML=`<div class="wtop"><div class="k">DISTRIBUTION</div><h3>${R.rival.name} joue ${R.want.n}. Ton rôle ?</h3></div>
    <div class="opts">${left.map(r=>`<button class="opt" data-id="${r.id}"><b>${r.n.toUpperCase()} · ${SZ[r.sz]}</b>${r.d}<br><small style="opacity:.75">Clé : ${STN[r.a]} et ${STN[r.b]}</small></button>`).join('')}</div>`;
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{rusAssign(b.dataset.id);const o=R.rival,cur=Object.keys(R.role).find(k=>R.role[k]===R.want);if(cur&&cur!==o.id){const t=R.role[o.id];R.role[o.id]=R.want;R.role[cur]=t}W.step='m_castres';wdraw()});
- }else if(W.step==='m_castres'){playMusic('a_cast');const list=W.cast.slice().sort((a,b)=>R.role[b.id].sz-R.role[a.id].sz);
+ }else if(W.step==='m_castres'){playMusic('a_cast');if(window.mpOn&&mpOn()&&mpRoles('mrole',R.role,W.roles)===false)return;const list=W.cast.slice().sort((a,b)=>R.role[b.id].sz-R.role[a.id].sz);
   R.dl={};R.bl={};W.cast.forEach(x=>{R.dl[x.id]=catPick(x.id,RUS.cos||'Disco fever',[]);R.bl[x.id]=catPick(x.id,'La mariée',[])});
   wk.innerHTML=`<div class="wtop"><div class="k">${RUS.t.toUpperCase()}</div><h3>La distribution</h3></div>
    <div class="rank">${list.map((x,i)=>`<div class="rk" style="--c:${x.c};animation-delay:${i*.12}s"><span class="p">${'★'.repeat(R.role[x.id].sz)||'·'}</span><img src="${oooSrc(x.id)}" alt=""><b style="font-size:14px">${x.name}${x.id===q.id?' (toi)':''}<br><small style="font-weight:600;opacity:.8">${R.role[x.id].n}</small></b><span></span></div>`).join('')}</div>
@@ -3480,7 +3505,7 @@ function wdrawF(){
  }else if(W.step==='f_host'){playMusic('werkroom');const HS=['Hello, hello, hello ! Bonjour mes reines ! Il ne reste que six d’entre vous… et vous êtes toutes loin de chez vous.','Alors cette semaine, j’ai fait venir un peu de chez vous jusqu’ici.','Mesdames, accueillez… vos proches !','Votre challenge : transformer cette personne en drag queen, votre drag sister. On doit voir l’air de famille au premier coup d’œil.','Vous serez jugées sur tout : comment vous les guidez, ce que vous leur faites faire, votre lip sync à deux et votre défilé. Good luck… and don’t f*** it up !'],hi=Math.min(W.hi||0,HS.length-1),last=hi===HS.length-1;
   wk.innerHTML=`<div class="scene"><div class="bubble" key="${hi}"><small>RUPAUL</small>« ${HS[hi]} »</div><img class="q" src="${HV('host.webp')}" alt="RuPaul" style="${hi?'animation:none':''}"></div>${dock(last?'Les proches arrivent':'Suite',last?'':'data-nosfx="1"')}`;
   $('wgo').onclick=()=>{if(last){W.hi=0;W.bi=0;W.step='f_meet';wdraw()}else{W.hi=hi+1;wdraw()}};
- }else if(W.step==='f_meet'){playMusic('workroom2');const L=[meX,...W.cast.filter(x=>x!==meX)],x=L[W.bi],F=famRel(x.id),last=W.bi===L.length-1;wk.style.setProperty('--c',x.c);
+ }else if(W.step==='f_meet'){playMusic('workroom2');const L=window.mpOn&&mpOn()?mpOrder('fam'):[meX,...W.cast.filter(x=>x!==meX)],x=L[W.bi],F=famRel(x.id),last=W.bi===L.length-1;wk.style.setProperty('--c',x.c);
   wk.innerHTML=`<div class="cnt">LES PROCHES ARRIVENT · ${W.bi+1}/${L.length}</div><div class="conf" style="top:46px"><div style="--c:${x.c};animation-delay:.9s"><small>${F.n.toUpperCase()} · ${F.rel.toUpperCase()} DE ${x.name.toUpperCase()}</small>« ${F.hi} »</div><div style="--c:${x.c};animation-delay:2.2s"><small>${x.name.toUpperCase()}${x.id===q.id?' (TOI)':''}</small>${x.id===q.id?'C’est '+F.n+' ! Je ne m’y attendais pas du tout.':'Oh non… '+F.n+' est là ! Je vais pleurer.'}</div></div>
    <div class="fpair" key="m${W.bi}" style="margin-top:150px"><img src="${oooSrc(x.id)}" alt="${x.name}">${relImg(x.id,'animation-delay:.35s')}</div>
    ${x.id===q.id?`<div class="react" style="position:relative;z-index:3;animation-delay:2.8s">${F.n} est ${F.t.map(t=>FTR[t]).join(' et ')}. Choisis bien ta méthode.</div>`:''}${dock(last?'Au travail !':'Suivante','data-nosfx="1"')}`;
@@ -3492,8 +3517,9 @@ function wdrawF(){
     <div class="fpair" style="height:30vh;flex:none"><img src="${oooSrc(q.id)}" alt="">${relImg(q.id)}</div>
     <div class="conf" style="position:relative;top:auto;margin:4px auto 0"><div style="--c:${q.c};animation-delay:.1s"><small>${F.n.toUpperCase()} · ${F.t.map(t=>FTR[t]).join(', ')}</small>${famSub(S.q,meQ)}</div></div>
     <div class="opts" style="padding-top:8px">${S.o.map((O,i)=>`<button class="opt" data-i="${i}"><b>${famSub(O.l,meQ)}</b></button>`).join('')}</div></div>`;
-   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const oi=+b.dataset.i;W.cast.forEach(x=>{const ch=x.id===q.id?oi:famAiPick({q:x},f.si),e=famEval({q:x},f.si,ch),r=f.res[x.id];r.ch[f.si]=ch;r.v[f.si]=e.v;if(S.o[ch].fam&&e.ok)r.fam++});f.sub=1;wdraw()});return}
-  const r=f.res[q.id],ch=r.ch[f.si],O=S.o[ch],v=r.v[f.si],ok=v>=55,ot=W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5).slice(0,2);
+   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const oi=+b.dataset.i;W.cast.forEach(x=>{const go=()=>{const ch=x.id===q.id?oi:famAiPick({q:x},f.si),e=famEval({q:x},f.si,ch),r=f.res[x.id];r.ch[f.si]=ch;r.v[f.si]=e.v;if(S.o[ch].fam&&e.ok)r.fam++};(window.mpOn&&mpOn()&&x.id!==q.id)?mpWith('fe'+f.si+x.id,go):go()});if(window.mpOn&&mpOn()){const r=f.res[q.id];mpPub('fs'+f.si,{ch:r.ch[f.si],v:r.v[f.si],fam:r.fam})}f.sub=1;wdraw()});return}
+  let ot0=null;if(window.mpOn&&mpOn()){const mr=f.res[q.id],sv=mpSync('fs'+f.si,{ch:mr.ch[f.si],v:mr.v[f.si],fam:mr.fam});if(sv===false)return;Object.entries(sv).forEach(([id,o])=>{const rr=f.res[id];if(rr&&o){rr.ch[f.si]=o.ch;rr.v[f.si]=o.v;rr.fam=o.fam}});const oh=W.cast.filter(x=>x.id!==q.id&&mpIsH(x.id));ot0=[...oh,...mpWith('fot'+f.si,()=>W.cast.filter(x=>!mpIsH(x.id)).sort(()=>Math.random()-.5))].slice(0,Math.max(2,oh.length))}
+  const r=f.res[q.id],ch=r.ch[f.si],O=S.o[ch],v=r.v[f.si],ok=v>=55,ot=ot0||W.cast.filter(x=>x.id!==q.id).sort(()=>Math.random()-.5).slice(0,2);
   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">LE MAKEOVER · ÉTAPE ${f.si+1}/${FSTEP.length}</div><h3>${S.t}</h3></div>
    <div class="fpair" style="height:26vh;flex:none"><img src="${oooSrc(q.id)}" alt="" style="animation:none">${relImg(q.id,'animation:none')}</div>
    <div class="rank" style="padding-top:4px"><div class="rk" style="--c:${q.c};grid-template-columns:1fr;font-size:14px"><b>${ok?'✅':'❌'} ${famSub(ok?O.ok:O.ko,{q},S.k==='nom'?ch:null)}</b></div>
@@ -3501,7 +3527,7 @@ function wdrawF(){
    ${dock(f.si<FSTEP.length-1?'Étape suivante':'Le lip sync à deux')}</div>`;
   if(ok){popWord(['YAS !','WERK !','SLAY !'][f.si%3],q.c);sparkles(6)}
   $('wgo').onclick=()=>{if(f.si<FSTEP.length-1){f.si++;f.sub=0;wdraw()}else{W.bi=0;W.step='f_lip';wdraw()}};
- }else if(W.step==='f_lip'){playMusic('gg_disco');const L=[meX,...W.cast.filter(x=>x!==meX)],x=L[W.bi],r=f.res[x.id],si=4,O=FSTEP[si].o[r.ch[si]],ok=r.v[si]>=55,last=W.bi===L.length-1;wk.style.setProperty('--c',x.c);
+ }else if(W.step==='f_lip'){playMusic('gg_disco');const L=window.mpOn&&mpOn()?mpOrder('fam'):[meX,...W.cast.filter(x=>x!==meX)],x=L[W.bi],r=f.res[x.id],si=4,O=FSTEP[si].o[r.ch[si]],ok=r.v[si]>=55,last=W.bi===L.length-1;wk.style.setProperty('--c',x.c);
   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">LE LIP SYNC À DEUX · ${W.bi+1}/${L.length}</div><h3>${x.name} & ${famRel(x.id).n}</h3></div>
    <div class="fduo" key="l${W.bi}">${duoImg(x.id)}</div>
    <div class="react" style="position:relative;animation-delay:.6s">${ok?'✨':'😬'} ${famSub(ok?O.ok:O.ko,{q:x})}</div>${dock(last?'Le runway':'Duo suivant','data-nosfx="1"')}</div>`;
@@ -3689,7 +3715,7 @@ function jtDraw(){const q=W.q,wk=$('wk'),J=W.jt,QQf=id=>Q.find(z=>z.id===id),me=
  if(W.step==='jt_mini'){playMusic('werkroom');J.v=J.v||{i:0,pts:{},rev:0};const V=J.v;W.cast.forEach(x=>V.pts[x.id]=V.pts[x.id]||0);
   if(!V.intro){return host(['Hello, hello, hello ! Mesdames, derrière la table, s’il vous plaît.','Mini challenge : « La voix off » ! Je vais vous passer des images muettes de la semaine.','À vous de les commenter comme de vraies journalistes. La plus drôle choisira son rôle en premier pour le maxi challenge.'],'C’est parti',()=>{V.intro=1;wdraw()})}
   const R=JVO[V.i];const pill=x=>`<span style="background:rgba(10,3,18,.78);border:2px solid ${x.c};color:#fff;font:800 10px Inter;padding:2px 6px;border-radius:99px;white-space:nowrap">${x.name.split(' ')[0]} · ${V.pts[x.id]}</span>`;
-  if(V.i>=JVO.length-1+1){const rk=W.cast.slice().sort((a,b)=>V.pts[b.id]-V.pts[a.id]||b.st[4]-a.st[4]);J.order=rk.map(x=>x.id);const w=rk[0];W.mcWin=w;
+  if(V.i>=JVO.length-1+1){if(window.mpOn&&mpOn()&&mpPts('jtv',V.pts)===false)return;const rk=W.cast.slice().sort((a,b)=>V.pts[b.id]-V.pts[a.id]||b.st[4]-a.st[4]);J.order=rk.map(x=>x.id);const w=rk[0];W.mcWin=w;
    wk.innerHTML=`<div class="wtop"><div class="k">MINI CHALLENGE · LA VOIX OFF</div><h3>${w.id===q.id?'Tu gagnes le mini challenge !':w.name+' gagne le mini challenge'}</h3></div>${tableScene(W.cast,null,x=>pill(x))}<div class="react">${w.id===q.id?'Tu choisis ton rôle en premier.':'Elle choisira son rôle en premier.'}</div>${dock('Le maxi challenge')}`;
    $('wgo').onclick=()=>goConf([[w.id,rnd(['La voix off, c’est mon métier. Enfin, ce soir.','J’ai commenté ces images comme une vraie journaliste. Une vraie journaliste un peu folle.'])]],'jt_host');return}
   if(!V.rev){wk.innerHTML=`<div class="wtop"><div class="k">LA VOIX OFF · ${V.i+1}/${JVO.length}</div></div><div class="bubble" style="position:relative;left:auto;transform:none;margin:0 auto 8px;opacity:1;animation:none"><small>RUPAUL</small>« ${R.t} »</div>${tableScene(W.cast,null,x=>pill(x))}
@@ -3701,14 +3727,14 @@ function jtDraw(){const q=W.q,wk=$('wk'),J=W.jt,QQf=id=>Q.find(z=>z.id===id),me=
  if(W.step==='jt_host'){playMusic('werkroom');return host([`Mesdames, ce soir, vous êtes à l’antenne ! Votre maxi challenge : « ${TIT} ».`,AS?'Un vrai journal télévisé, en direct, sur tout ce qui s’est passé cette saison : le Lalaparuza, les trahisons, et moi.':'Un vrai journal télévisé, en direct : présentatrice, météo, horoscope, reportage sur le terrain…','Vous choisissez votre rôle maintenant. Mais attention : aucun texte. Pendant le direct, tout peut arriver, et vous devrez improviser.',`Et pour le runway, la catégorie est : « ${W.cat} ». Bonne chance… et don’t f*** it up !`],'Choisir les rôles',()=>{W.step='jt_roles';wdraw()})}
  if(W.step==='jt_roles'){playMusic('werkroom');const n=W.cast.length,roles=JTR.slice(0,Math.min(n,JTR.length));
   if(!J.role){J.role={};const ord=J.order||W.cast.map(x=>x.id);J.pi=0;J.ord=ord}
-  const fit=(x,r)=>x.st[r.sk[0]]*2+x.st[r.sk[1]]+Math.random()*3,free=()=>roles.filter(r=>!Object.values(J.role).includes(r.id));
-  while(J.pi<J.ord.length&&J.ord[J.pi]!==q.id){const x=QQf(J.ord[J.pi]),f=free().sort((a,b)=>fit(x,b)-fit(x,a))[0]||JTR[11];J.role[x.id]=f.id;J.pi++}
+  const fit=(x,r)=>x.st[r.sk[0]]*2+x.st[r.sk[1]]+(window.mpOn&&mpOn()?mpR('jf'+x.id+r.id):Math.random())*3,free=()=>roles.filter(r=>!Object.values(J.role).includes(r.id));
+  while(J.pi<J.ord.length&&J.ord[J.pi]!==q.id){const x=QQf(J.ord[J.pi]);if(window.mpOn&&mpOn()&&mpIsH(x.id)){const v=mpFrom('jrole',x.id);if(v===false)return;J.role[x.id]=v;J.pi++;continue}const f=free().sort((a,b)=>fit(x,b)-fit(x,a))[0]||JTR[11];J.role[x.id]=f.id;J.pi++}
   if(J.pi<J.ord.length&&J.ord[J.pi]===q.id&&!J.role[q.id]){const before=J.ord.slice(0,J.pi).map(id=>[QQf(id),JTR.find(r=>r.id===J.role[id])]);
    wk.innerHTML=`<div class="wtop"><div class="k">${TIT.toUpperCase()} · LES RÔLES</div><h3>Quel rôle choisis-tu ?</h3>${before.length?`<p style="margin:4px 0 0;font-size:12px;opacity:.8">${before.map(([x,r])=>x.name.split(' ')[0]+' : '+r.n).join(' · ')}</p>`:''}</div>
     <div class="opts">${free().map(r=>`<button class="opt" data-r="${r.id}"><b>${r.n.toUpperCase()}</b><span>${r.d} <i style="opacity:.75">(${STN[r.sk[0]]} · ${STN[r.sk[1]]})</i></span></button>`).join('')}</div>`;
-   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{J.role[q.id]=b.dataset.r;J.pi++;wdraw()});return}
-  while(J.pi<J.ord.length){const x=QQf(J.ord[J.pi]),f=free().sort((a,b)=>fit(x,b)-fit(x,a))[0]||JTR[11];J.role[x.id]=f.id;J.pi++}
-  const seq=[];const byR=id=>Object.keys(J.role).find(k=>J.role[k]===id);roles.forEach(r=>{Object.keys(J.role).filter(k=>J.role[k]===r.id).forEach(who=>seq.push([who,r.id]))});const pres=byR('pres');if(pres)seq.push([pres,'pres2']);if(J.role[q.id]!=='pres'){const k=seq.findIndex(z=>z[0]===q.id);if(k>=0)seq.splice(k+1,0,[q.id,J.role[q.id]])}J.seq=seq;J.si=0;J.res={};
+   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{J.role[q.id]=b.dataset.r;window.mpPub&&mpPub('jrole',J.role[q.id]);J.pi++;wdraw()});return}
+  while(J.pi<J.ord.length){const x=QQf(J.ord[J.pi]);if(window.mpOn&&mpOn()&&mpIsH(x.id)&&x.id!==q.id){const v=mpFrom('jrole',x.id);if(v===false)return;J.role[x.id]=v;J.pi++;continue}const f=free().sort((a,b)=>fit(x,b)-fit(x,a))[0]||JTR[11];J.role[x.id]=f.id;J.pi++}
+  const seq=[];const byR=id=>Object.keys(J.role).find(k=>J.role[k]===id);roles.forEach(r=>{Object.keys(J.role).filter(k=>J.role[k]===r.id).forEach(who=>seq.push([who,r.id]))});const pres=byR('pres');if(pres)seq.push([pres,'pres2']);(window.mpOn&&mpOn()?W.cast.filter(x=>mpIsH(x.id)).map(x=>x.id):[q.id]).forEach(hid=>{if(J.role[hid]!=='pres'){const k=seq.findIndex(z=>z[0]===hid);if(k>=0)seq.splice(k+1,0,[hid,J.role[hid]])}});J.seq=seq;J.si=0;J.res={};
   const my=JTR.find(r=>r.id===J.role[q.id]);
   wk.innerHTML=`<div class="wtop"><div class="k">${TIT.toUpperCase()} · LES RÔLES</div><h3>Tu seras ${my.n.toLowerCase()} !</h3></div>
    <div class="rank">${roles.filter(r=>byR(r.id)).map(r=>{const x=QQf(byR(r.id));return `<div class="rk" style="--c:${x.c}"><img src="${PKF('img/ooo/'+x.id+'.webp')}" alt=""><b style="font-size:13px">${x.name}${me(x)?' (toi)':''}<br><small style="font-weight:600;opacity:.8">${r.n}</small></b></div>`}).join('')}</div>${dock('Au maquillage')}`;
@@ -3720,7 +3746,7 @@ function jtDraw(){const q=W.q,wk=$('wk'),J=W.jt,QQf=id=>Q.find(z=>z.id===id),me=
  if(W.step==='jt_gen'){playOnce('jt_gen');
   wk.innerHTML=`<div class="stage"><div style="position:relative;width:100%;aspect-ratio:16/9;background:#120418 url(${BG('generique')}) center/cover;border-radius:12px;overflow:hidden"></div><div class="jbub" style="margin-top:10px"><small>EN DIRECT</small>« ${AS?'Mesdames et messieurs, bienvenue au JT des Légendes !':'Mesdames et messieurs, bienvenue au JT Drag !'} Ce soir, tout est en direct… et rien n’est écrit. »</div><div style="flex:1"></div>${dock('Prendre l’antenne')}</div>`;
   $('wgo').onclick=()=>{W.step='jt_seg';J.sv=0;wdraw()};return}
- if(W.step==='jt_seg'){if(MUS.id!=='jt_bed')playMusic('jt_bed');const [id,rid]=J.seq[J.si],x=QQf(id),role=JTR.find(r=>r.id===(rid==='pres2'?'pres':rid)),isMe=id===q.id,look=isMe&&W.cLook?W.cLook:jtLook(id,role.cat);
+ if(W.step==='jt_seg'){if(MUS.id!=='jt_bed')playMusic('jt_bed');const [id,rid]=J.seq[J.si],x=QQf(id),role=JTR.find(r=>r.id===(rid==='pres2'?'pres':rid)),isMe=id===q.id,look=isMe&&W.cLook?W.cLook:(J.hlook&&J.hlook[J.si])||jtLook(id,role.cat);
   J.sit=J.sit||{};if(!J.sit[J.si]){const used=Object.values(J.sit);const p=JTS.filter(z=>!used.includes(z));J.sit[J.si]=rnd(p.length?p:JTS)}const S=J.sit[J.si];
   const intro=rid==='pres2'?rnd(JTP):(J.intro=J.intro||{},J.intro[J.si]=J.intro[J.si]||rnd(role.I));
   const banner=`<div style="position:absolute;left:4%;bottom:5%;right:30%;background:linear-gradient(90deg,${x.c},rgba(20,4,30,.92));color:#fff;padding:5px 10px;border-radius:6px;font:800 12px Inter;box-shadow:0 4px 14px rgba(0,0,0,.5)">${x.name.toUpperCase()}<br><span style="font-weight:600;font-size:11px;opacity:.9">${role.n}${rid==='pres2'?' · fin du journal':''}</span></div>`;
@@ -3729,7 +3755,8 @@ function jtDraw(){const q=W.q,wk=$('wk'),J=W.jt,QQf=id=>Q.find(z=>z.id===id),me=
   if(!res){
    if(isMe){wk.innerHTML=`<div class="stage">${tv}<div class="jbub" style="margin-top:8px"><small>${x.name.toUpperCase()} (TOI)</small>« ${intro} »</div><div class="react" style="opacity:1;animation:none;margin-top:6px;background:rgba(10,3,18,.85);padding:8px 10px;border-radius:10px">⚠️ ${S.t}</div>
      <div class="opts" style="padding-top:6px">${S.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${o[0]}</b><span>${o[1]} <i style="opacity:.75">(${STN[o[2]]} · ${x.st[o[2]]}/10)</i>${role.sk.includes(o[2])?' <span style="color:#ffd400">✨</span>':''}</span></button>`).join('')}</div></div>`;
-    wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;J.res[J.si]={i,v:jtSegVal(x,role,S.o[i],look,J.prep),line:intro};wdraw()});return}
+    wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;J.res[J.si]={i,v:jtSegVal(x,role,S.o[i],look,J.prep),line:intro};window.mpPub&&mpPub('jseg'+J.si,{r:J.res[J.si],look});wdraw()});return}
+   if(window.mpOn&&mpOn()&&mpIsH(id)){const v=mpFrom('jseg'+J.si,id);if(v===false)return;J.res[J.si]=v.r;J.hlook=J.hlook||{};J.hlook[J.si]=v.look;return wdraw()}
    const sc=o=>x.st[o[2]]+(role.sk.includes(o[2])?2:0),bi=S.o.reduce((a,o,k)=>sc(o)>sc(S.o[a])?k:a,0),i=Math.random()<.6?bi:Math.floor(Math.random()*3);J.res[J.si]={i,v:jtSegVal(x,role,S.o[i],look,null),line:intro}}
   const r=J.res[J.si],o=S.o[r.i],good=r.v>=55;
   if(rid!=='pres'&&rid!=='pres2'){const pres=J.seq.findIndex(z=>z[1]==='pres');if(pres>=0&&J.res[pres]&&!r.adj){r.adj=1;r.v=Math.max(5,Math.min(98,r.v+Math.round((J.res[pres].v-55)/6)))}}
@@ -3810,7 +3837,7 @@ function wdrawU(){
    <div class="react" style="animation-delay:.3s">Majorité : ${majN}. ${me?'Tu marques 1 point !':'Pas de point pour toi.'}</div>${dock(V.i<9?'Question suivante':'Les résultats','data-nosfx="1"')}`;
   setTimeout(()=>{if(W.step==='u_vq'&&V.rev)popWord(me?'+1 !':'RATÉ…',me?q.c:'#888')},300);
   $('wgo').onclick=()=>{V.rev=0;if(V.i<9)V.i++;else W.step='u_vres';wdraw()};
- }else if(W.step==='u_vres'){playMusic('werkroom');const V=u.v;V.tb=V.tb||{};W.cast.forEach(x=>{if(V.tb[x.id]==null)V.tb[x.id]=Math.random()});const M=W.cast.slice().sort((a,b)=>V.pts[b.id]-V.pts[a.id]||V.tb[b.id]-V.tb[a.id]),w=M[0],rk=M.findIndex(x=>x.id===q.id)+1;W.mcWin=w;
+ }else if(W.step==='u_vres'){playMusic('werkroom');const V=u.v;if(window.mpOn&&mpOn()&&mpPts('uv',V.pts)===false)return;V.tb=V.tb||{};W.cast.forEach(x=>{if(V.tb[x.id]==null)V.tb[x.id]=Math.random()});const M=W.cast.slice().sort((a,b)=>V.pts[b.id]-V.pts[a.id]||V.tb[b.id]-V.tb[a.id]),w=M[0],rk=M.findIndex(x=>x.id===q.id)+1;W.mcWin=w;
   wk.innerHTML=`<div class="wtop"><div class="k">RÉSULTATS DU MINI CHALLENGE</div><h3>${w.id===q.id?'Tu gagnes le mini challenge !':w.name+' gagne le mini challenge'}</h3></div>
    <div class="podium">${M.slice(0,3).map((x,i)=>`<div class="pod p${i}" style="--c:${x.c}"><div class="rk">${i+1}</div><img src="${oooSrc(x.id)}" alt=""><span>${x.name} · ${V.pts[x.id]} pts</span></div>`).join('')}</div>
    <div class="react" style="animation-delay:.6s">${w.id===q.id?'Ton avantage : le public est déjà conquis, +5 % de rires sur ton passage.':'Tu termines '+rk+'e avec '+V.pts[q.id]+' points.'}</div>${dock('La suite')}`;
@@ -3832,14 +3859,14 @@ function wdrawU(){
    W.cast.forEach(x=>{u.res[x.id]=uSet(x,x.id===q.id?u.c:uAi(x))});if(W.mcWin&&u.res[W.mcWin.id])u.res[W.mcWin.id].su=Math.min(99,u.res[W.mcWin.id].su+5);u.order=W.cast.slice().sort(()=>Math.random()-.5);u.pi=0;W.tsi=0;goConf([[q.id,u.c.co?'Je garde ma blague. Si elle marche, je suis un génie. Sinon… on verra.':'La coach a raison. Je coupe. Ça fait mal, mais je coupe.']],'u_stage')});
  }else if(W.step==='u_stage'){
   stageIntro({k:'MAXI CHALLENGE N°'+EPN(),v:W.lala?'Légendes en solo':'Seule en scène',lines:W.lala?['Bonsoir, bonsoir ! Bienvenue au gala des légendes de Drag Race Royale !','Ce soir, nos All Stars montent seules sur scène pour raconter leur histoire. Elles sont revenues pour gagner… voyons si elles sont revenues pour faire rire !']:['Bonsoir, bonsoir ! Bienvenue au comedy club de Drag Race Royale !','Ce soir, cinq reines vont monter seules sur cette scène. Pas de filet, pas de partenaire. Applaudissez bien fort… vous allez en avoir besoin.'],btn:'Que le show commence',music:'r_intro',done:()=>{u.pi=0;W.step='u_perf';wdraw()}});
- }else if(W.step==='u_perf'){playMusic('r_bed');const r=u.res[q.id],p=r.P[u.pi],last=u.pi===2;
+ }else if(W.step==='u_perf'){playMusic('r_bed');if(window.mpOn&&mpOn()&&mpResMap('ures',u.res)===false)return;const r=u.res[q.id],p=r.P[u.pi],last=u.pi===2;
   const sum=r.P.slice(0,u.pi+1).reduce((a,z)=>a+z.v,0)/(u.pi+1);
   wk.innerHTML=`<div class="stage" style="${RST}"><div class="cnt">${p.t}</div><div class="conf" style="top:46px"><div style="--c:${q.c};animation-delay:.5s"><small>${q.name.toUpperCase()} (TOI) · ${UFMT[r.c.f].n.toUpperCase()}</small>${p.act?p.line:'« '+p.line+' »'}</div><div style="--c:${p.k==='flop'?'#888':'#ffd400'};animation-delay:2.2s"><small>RÉACTION</small>${rnd(RORX[p.k])}</div></div>
    <div class="scene"><img class="q" src="${fullImg(q.id,myCL())}" alt="${q.name}" style="${u.pi?'animation:none':''}"></div>
    <div style="padding:0 18px 6px;max-width:560px;margin:0 auto;width:100%"><div style="font:700 10px Orbitron,Inter,sans-serif;letter-spacing:.2em;color:#ffd6ec;margin-bottom:4px">RIRES DE LA SALLE</div><div style="height:10px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.round(sum)}%;background:#ffd400;transition:width 1s 2s"></div></div></div>${dock(last?'Fin de mon passage':'Suite du passage','data-nosfx="1"')}</div>`;
   setTimeout(()=>{if(W.step==='u_perf'&&u.res[q.id].P[u.pi]===p){popWord(p.k==='carton'?'HAHAHA !':p.k==='rires'?'HAHA !':p.k==='tiede'?'hé hé…':'…',p.k==='flop'||p.k==='tiede'?'#888':q.c);if(p.k==='carton')sparkles(12)}},2300);
   $('wgo').onclick=()=>{if(last){u.oi=0;W.step='u_others'}else u.pi++;wdraw()};
- }else if(W.step==='u_others'){playMusic('r_bed');const O=W.cast.filter(x=>x.id!==q.id).map(x=>({x,r:u.res[x.id]})).sort((a,b)=>b.r.su-a.r.su),pick=[O[0],O[O.length-1],O[1]].filter((v,i,a)=>v&&a.indexOf(v)===i),c=pick[u.oi],lastO=u.oi===pick.length-1;
+ }else if(W.step==='u_others'){playMusic('r_bed');if(window.mpOn&&mpOn()&&mpResMap('ures',u.res)===false)return;const O=W.cast.filter(x=>x.id!==q.id).map(x=>({x,r:u.res[x.id]})).sort((a,b)=>b.r.su-a.r.su),pick=window.mpOn&&mpOn()?mpPick(W.cast.map(x=>({x,r:u.res[x.id]})),z=>z.r.su):[O[0],O[O.length-1],O[1]].filter((v,i,a)=>v&&a.indexOf(v)===i),c=pick[u.oi],lastO=u.oi===pick.length-1;
   const p=c.r.su>=55?c.r.P.slice().sort((a,b)=>b.v-a.v)[0]:c.r.P.slice().sort((a,b)=>a.v-b.v)[0];wk.style.setProperty('--c',c.x.c);
   wk.innerHTML=`<div class="stage" style="${RST}"><div class="cnt">LES AUTRES PASSAGES · ${u.oi+1}/${pick.length}</div><div class="conf" style="top:46px"><div style="--c:${c.x.c};animation-delay:.5s"><small>${c.x.name.toUpperCase()} · ${UFMT[c.r.c.f].n.toUpperCase()}</small>${p.act?p.line:'« '+p.line+' »'}</div><div style="--c:${p.k==='flop'?'#888':'#ffd400'};animation-delay:2s"><small>RÉACTION</small>${rnd(RORX[p.k])}</div></div>
    <div class="scene"><img class="q" src="${fullImg(c.x.id,bestLook(c.x.id))}" alt="${c.x.name}"></div>${dock(lastO?'Fin du show':'Queen suivante','data-nosfx="1"')}</div>`;
@@ -3982,7 +4009,7 @@ function wdrawX(){
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{X.c.sh=+b.dataset.i;
    W.cast.forEach(x=>{const c=x.id===q.id?X.c:{th:xAiPick(x,XTH),fl:xAiPick(x,XFL),pu:xAiPick(x,XPU),re:xAiPick(x,XREH),so:xAiPick(x,XST),sh:xAiPick(x,XSH)};X.res[x.id]=xBuild(x,c);if(x.id===q.id){X.res[x.id].verse=X.myL;X.res[x.id].v.vR=X.preR;try{const cs=catScore(q.id,X.myLook,xTheme());X.res[x.id].clip=Math.max(5,Math.min(98,X.res[x.id].clip+Math.round((cs-6)*1.5)))}catch(e){}}});
    X.ci=0;const r=X.res[q.id];goConf([[q.id,cfLine(q.id,r.clip>=55?'xgood':'xbad')]],'x_clip')});
- }else if(W.step==='x_clip'){playMusic(X.hc?'hustlecat':X.love?'mightylove':'winner');const O=X.order,n=O.length;
+ }else if(W.step==='x_clip'){playMusic(X.hc?'hustlecat':X.love?'mightylove':'winner');if(window.mpOn&&mpOn()&&mpResMap('xres',X.res)===false)return;const O=X.order,n=O.length;
   if(X.ci<n){const id=O[X.ci],x=W.cast.find(z=>z.id===id),r=X.res[id],d=X.dec[id];wk.style.setProperty('--c',x.c);
    wk.innerHTML=`<div class="stage" style="${bgDec(d)}"><div class="cnt">LE CLIP · « ${SONGN.toUpperCase()} » · ${X.ci+1}/${n+1}</div><div class="conf" style="top:46px"><div style="--c:${x.c};animation-delay:.6s"><small>${x.name.toUpperCase()}${id===q.id?' (TOI)':''} · ${XFL[r.c.fl].n.toUpperCase()}</small>${r.verse.map(l=>'♪ '+l).join('<br>')}</div></div>
     <div class="scene"><img class="q" src="${fullImg(id,xGold(id))}" alt="${x.name}" key="c${X.ci}"></div><div class="react" style="position:relative;animation-delay:2.4s">${r.clip>=70?'🔥 Un passage iconique.':r.clip>=55?'✨ Solide, très clip.':r.clip>=40?'😐 Correct, sans plus.':'😬 On sent le malaise.'}</div>${dock('Suite du clip','data-nosfx="1"')}</div>`;
@@ -4106,9 +4133,10 @@ function wdrawZ(){
    <div class="opts" style="padding-top:8px">${ZPT.map((o,i)=>`<button class="opt" data-i="${i}"><b>${o.n}</b>${o.d}${fit(o)?' <span style="color:#ffd400">✨</span>':''}</button>`).join('')}</div>`;
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{Z.myP=+b.dataset.i;W.step='look';W.purpose='rw11';W.look=null;W.page=0;wdraw()});
  }else if(W.step==='z_prep'){
-  W.cast.forEach(x=>{const pi=me({id:x.id})&&Z.myP!=null?Z.myP:(()=>{let b=0,bv=-1e9;ZPT.forEach((o,i)=>{const s=o.sk.reduce((a,[k,w])=>a+x.st[k]*w,0)/o.sk.reduce((a,z)=>a+z[1],0)+Math.random()*2.5;if(s>bv){bv=s;b=i}});return b})();
+  {const H=window.mpShH?mpShH():[],hf=W.cast.filter(x=>H.includes(x.id));if(hf.length){Z.myPs=Z.myPs||{};if(Z.myP!=null&&hf.some(x=>x.id===q.id)&&!Z.myPs[q.id])Z.myPs[q.id]={p:Z.myP,l:W.rLook};const nx=hf.find(x=>!Z.myPs[x.id]);if(nx){W.q=nx;Z.myP=null;W.rLook=null;W.step='z_pch';return wdraw()}}}
+  W.cast.forEach(x=>{const pi=Z.myPs&&Z.myPs[x.id]?Z.myPs[x.id].p:me({id:x.id})&&Z.myP!=null?Z.myP:(()=>{let b=0,bv=-1e9;ZPT.forEach((o,i)=>{const s=o.sk.reduce((a,[k,w])=>a+x.st[k]*w,0)/o.sk.reduce((a,z)=>a+z[1],0)+Math.random()*2.5;if(s>bv){bv=s;b=i}});return b})();
    const P=ZPT[pi],beats=P.g.map((g,i)=>{const v=zV(x,P.sk);return {v,t:(v>=50?g:P.b[i]).replace(/\{Q\}/g,x.name)}}),perf=Math.round(beats.reduce((a,b)=>a+b.v,0)/3);
-   const look=x.id===q.id&&W.rLook?W.rLook:catPick(x.id,W.cat,W.aiUsed[x.id]);if(x.id!==q.id)W.aiUsed[x.id].push(look);
+   const look=Z.myPs&&Z.myPs[x.id]&&Z.myPs[x.id].l?Z.myPs[x.id].l:x.id===q.id&&W.rLook?W.rLook:catPick(x.id,W.cat,W.aiUsed[x.id]);if(x.id!==q.id)W.aiUsed[x.id].push(look);
    Z.res[x.id]={pi,beats,perf,look,sig:catScore(x.id,(Z.open&&Z.open[x.id])||look,W.cat),iv:null}});
   Z.pi=0;Z.bi=0;W.step='z_perf';return wdraw();
  }else if(W.step==='z_perf'){const x=Z.top3[Z.pi],r=Z.res[x.id],P=ZPT[r.pi],b=r.beats[Z.bi],lastB=Z.bi===2;playMusic(zMus(x,P.k));wk.style.setProperty('--c',x.c);
@@ -4220,7 +4248,7 @@ function wdrawA(){
   wk.innerHTML=`<div class="wtop"><div class="k">DISTRIBUTION</div><h3>${W.rival.name} joue ${W.want.n}. Ton rôle ?</h3></div>
    <div class="opts">${left.map(r=>`<button class="opt" data-id="${r.id}"><b>${r.n.toUpperCase()} · ${SZ[r.sz]}</b>${r.d}<br><small style="opacity:.75">Clé : ${STN[r.a]} et ${STN[r.b]}</small></button>`).join('')}</div>`;
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{actAssign(b.dataset.id);const o=W.rival;const cur=Object.keys(W.aRole).find(k=>W.aRole[k]===W.want);if(cur&&cur!==o.id){const t=W.aRole[o.id];W.aRole[o.id]=W.want;W.aRole[cur]=t}W.step='a_castres';wdraw()});
- }else if(W.step==='a_castres'){playMusic('a_cast');const list=W.cast.slice().sort((a,b)=>W.aRole[b.id].sz-W.aRole[a.id].sz);
+ }else if(W.step==='a_castres'){playMusic('a_cast');if(window.mpOn&&mpOn()&&mpRoles('arole',W.aRole,W.roles)===false)return;const list=W.cast.slice().sort((a,b)=>W.aRole[b.id].sz-W.aRole[a.id].sz);
   wk.innerHTML=`<div class="wtop"><div class="k">${F.t.toUpperCase()}</div><h3>La distribution</h3></div>
    <div class="rank">${list.map((x,i)=>`<div class="rk" style="--c:${x.c};animation-delay:${i*.12}s"><span class="p">${'★'.repeat(W.aRole[x.id].sz)||'·'}</span><img src="${oooSrc(x.id)}" alt=""><b style="font-size:14px">${x.name}${x.id===q.id?' (toi)':''}<br><small style="font-weight:600;opacity:.8">${W.aRole[x.id].n}</small></b><span></span></div>`).join('')}</div>
    ${dock('La répétition')}`;
@@ -4247,6 +4275,7 @@ function wdrawA(){
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{W.aInterp=b.dataset.a;W.aLook=null;W.si=0;W.ad={};W.aCos=null;W.tsi=0;W.step='a_stage';wdraw()});
  }else if(W.step==='a_shoot'){const s=F.scenes[W.si],ids=sceneRoles(s),me=W.aRole[q.id],inS=ids.includes(me.id);playMusic(s.mus||(s.bg.includes('naufrage')?'a_naufrage':'a_'+W.film));
   if(!W.aCos){W.aCos={};W.cast.forEach(x=>{W.aCos[x.id]=W.aRole[x.id]&&COSC[W.aRole[x.id].cos]?cosLook(x.id,W.aRole[x.id].cos):x.id===q.id?W.aLook:hasCos(x.id,W.aRole[x.id])?null:rolePick(x.id,W.aRole[x.id],W.aiUsed[x.id])})}
+  if(window.mpOn&&mpOn()&&mpResMap('acos',W.aCos)===false)return;
   const P=ids.map(rid=>whoPlays(rid)).filter(x=>x&&(W.aRole[x.id].sz>0||x.id===q.id)).slice(0,6),done=W.ad[W.si];
   const lines=ids.map(rid=>{const x=whoPlays(rid);if(!x)return '';const r=W.aRole[x.id];const t=s.l[rid]||F.xline[(+rid.slice(1)+W.si*3)%F.xline.length];return `<div style="--c:${x.c}"><small>${x.name.toUpperCase()}${x.id===q.id?' (TOI)':''} · ${r.n.toUpperCase()}</small>${t}</div>`}).join('');
   wk.innerHTML=`<div class="wtop"><div class="k">TOURNAGE · SCÈNE ${W.si+1}/3</div><h3>${s.t}</h3></div>
@@ -4318,7 +4347,7 @@ function pickSeason2(me,f){const all=Q.filter(x=>x.st).map(x=>x.id),n=Math.min(f
  if(all.length<=n)return all;let C={};try{C=JSON.parse(localStorage.getItem('drr_seasons')||'{}')}catch(e){}
  const chosen=[...new Set([...(f.fix?SEASON_FIX.filter(id=>all.includes(id)):[]),me])];const rest=all.filter(id=>!chosen.includes(id)).map(id=>[id,(C[id]||0)+Math.random()*.5]).sort((a,b)=>a[1]-b[1]);
  while(chosen.length<n&&rest.length)chosen.push(rest.shift()[0]);chosen.forEach(id=>C[id]=(C[id]||0)+1);try{localStorage.setItem('drr_seasons',JSON.stringify(C))}catch(e){}return chosen}
-function fmtSetup(){const f=W.fmt;if(f.prem.startsWith('split')&&W.season.length>=14){const me=W.q.id,o=W.season.filter(id=>id!==me).sort(()=>Math.random()-.5),na=Math.ceil(W.season.length/2);W.seasonAll=W.season.slice();W.split={A:[me,...o.slice(0,na-1)],B:o.slice(na-1)};W.season=W.split.A.slice()}
+function fmtSetup(){const f=W.fmt;if(f.prem.startsWith('split')&&W.season.length>=14){const me=W.q.id,hq=(window.MP&&MP.on&&window.mpAllQ)?mpAllQ().filter(id=>id!==me&&W.season.includes(id)):[],o=W.season.filter(id=>id!==me&&!hq.includes(id)).sort(()=>Math.random()-.5),na=Math.ceil(W.season.length/2);W.seasonAll=W.season.slice();W.split={A:[me,...hq,...o.slice(0,na-1-hq.length)],B:o.slice(na-1-hq.length)};W.season=W.split.A.slice()}
  W.lala=f.elim==='as'&&W.season.length===10&&!W.split&&premElF(f)&&f.fin==='rumix';W.order=makeOrder();W.oi=0;if(f.elim==='as')relInit()}
 function makeOrder(){if(W&&W.lala){const p=FLEXK.filter(k=>k!=='gg'&&k!=='rus'&&k!=='bal').sort(()=>Math.random()-.5),f3=p.slice(2).find(k=>!KMIN[k]);return ['ts',p[0],'snatch',p[1],f3,'lala','fam','stand','rumix']}const f=(W&&W.fmt)||FMT_DEF,N=(W&&(W.seasonAll||W.season)||[]).length||f.n||14,fin=f.fin===3?3:4,LAST=f.fin==='rumix'?'rumix':'finale',prem=W&&W.split?['ts','ts2']:['ts'];
  const FIX={...(f.elim==='as'?{}:{9:'smack'}),8:'snatch',6:'fam',5:'stand',4:'rumix'},cnt=[];for(let c=N-(premElF(f)?prem.length:0);c>fin;c--)cnt.push(c);

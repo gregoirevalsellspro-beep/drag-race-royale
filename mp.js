@@ -10,7 +10,7 @@
 'use strict';
 const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/morphdom@2.7.4/dist/morphdom-umd.min.js'];
 const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
-const NOMERGE=['lala','smack','finale'];
+const NOMERGE=['lala','smack','finale','ts2'];
 const MP=window.MP={on:false,role:null,me:null,code:null,peer:null,conn:null,conns:{},players:{},fmt:'classique',mode:'lobby',out:{},gone:{},skip:{},epKey:null,P0:'h',seed:1,seen:{},seenOf:{},pf:{},lastSK:null,curK:null,curN:0,done:{},entries:{},pre:null,hit:false,merging:false,votes:{},dv:0,turnOv:null,started:false,view:'home'};
 const $$=id=>document.getElementById(id);
 const Qid=id=>Q.find(x=>x.id===id);
@@ -39,7 +39,7 @@ function skey(){return (typeof EPN==='function'?EPN():0)+'|'+W.step+'|'+(W.i||0)
 function sOrder(key){const r=seeded('ord|'+EPN()+'|'+key),a=CQ().map(x=>x.id);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 window.mpOrder=function(key){return sOrder(key).map(Qid)};
 window.mpFact=function(qid){const p=pOf(qid);if(!p||p===engP()||!alive().includes(p))return null;return MP.pf[p]||null};
-function myFacts(){const f={look:W.look,line:W.line,shootSc:W.shootSc};try{if(W.myTS){const r=Object.assign({},W.myTS);delete r.q;r.t=W.tal;r.look=W.tLook;f.ts=JSON.parse(JSON.stringify(r))}}catch(e){}return f}
+function myFacts(){const f={look:W.look,line:W.line,shootSc:W.shootSc,sync:MP.sync||{}};try{if(W.myTS){const r=Object.assign({},W.myTS);delete r.q;r.t=W.tal;r.look=W.tLook;f.ts=JSON.parse(JSON.stringify(r))}}catch(e){}return f}
 /* mini challenge : classement calculé pareil partout, avec les vrais scores des joueurs */
 function installShared(){if(window._mpSh)return;window._mpSh=1;
  const mc0=mcScores;mcScores=function(me){if(!MP.on||MP.mode!=='engine')return mc0.apply(this,arguments);
@@ -53,18 +53,70 @@ window.mpTS=function(){const q=W.q,me=W.myTS;let ids=sOrder('ts');const mw=W.res
   const f=mpFact(id);if(f&&f.ts)return Object.assign({},f.ts,{q:o});
   const r=seeded('ts|'+EPN()+'|'+id);return withR(r,()=>{const ti=Math.floor(Math.random()*3),t=TAL[o.id][ti];const used=[bestLook(o.id)];const look=((TALLOOK[o.id]||[])[ti]||[]).find(n=>!used.includes(n))||bestFor(o.id,t[3],used);const fit=costumeFit(o.id,look,t[3]);const sc=talentScore(o,t,Math.random()<.5?'safe':'big',null,fit);return Object.assign({q:o,t,look},sc)})})};
 
+/* ================= Valeurs partagées entre joueurs ================= */
+window.mpAllQ=()=>plist().map(qOf).filter(Boolean);
+window.mpShH=()=>(MP.on&&MP.role==='h'&&MP.mode==='shared')?alive().map(qOf).filter(Boolean):[];
+window.mpOn=()=>!!(MP.on&&MP.mode==='engine');
+function liveH(){return alive().filter(p=>!MP.skip[p])}
+window.mpHumans=()=>liveH().map(qOf);
+window.mpIsH=id=>mpOn()&&mpHumans().includes(id);
+function getV(p,key){return p===engP()?(MP.sync||{})[key]:(((MP.pf[p]||{}).sync)||{})[key]}
+window.mpPub=function(key,val){if(!mpOn())return;MP.sync=MP.sync||{};MP.sync[key]=val;sendWant()};
+function waitOn(miss){MP.syncMiss=miss;MP.pending=true;paint();p0St();return false}
+/* valeur d'une queen jouée par un joueur (false = on attend) */
+window.mpFrom=function(key,qid){if(!mpOn())return null;const p=pOf(qid);if(!p||!liveH().includes(p))return null;const v=getV(p,key);if(v===undefined)return waitOn([p]);return v};
+/* chaque joueur donne sa valeur : {queen: valeur} (false = on attend) */
+window.mpSync=function(key,val){if(!mpOn())return null;MP.sync=MP.sync||{};if(val!==undefined&&!(key in MP.sync)){MP.sync[key]=val;sendWant()}const out={},miss=[];liveH().forEach(p=>{const v=getV(p,key);if(v===undefined)miss.push(p);else out[qOf(p)]=v});if(miss.length)return waitOn(miss);return out};
+/* structure calculée par l'appareil de référence (même tirages pour tout le monde) + la part réelle de chaque joueur */
+window.mpShare=function(key,local,own){if(!mpOn())return null;MP.sync=MP.sync||{};if(engP()===MP.P0&&!((key+'#h') in MP.sync)){MP.sync[key+'#h']=drrSer(local)}
+ const o=mpSync(key+'#o',own===undefined?null:own);if(o===false)return false;const hp=MP.P0;let h=getV(hp,key+'#h');if(h===undefined){if(!liveH().includes(hp))h=drrSer(local);else return waitOn([hp])}
+ MP.syncMiss=null;return {h:drrDes(h),o}};
+window.mpWith=function(key,fn){return withR(seeded('w|'+EPN()+'|'+key),fn)};
+window.mpR=function(key){return seeded('r|'+EPN()+'|'+key)()};
+window.mpOnce=function(key){MP.done1=MP.done1||{};if(MP.done1[key])return false;MP.done1[key]=1;return true};
+/* classement : mêmes notes pour l'ordinateur, vraies notes des joueurs */
+window.mpRank=function(key,arr,field){if(!mpOn()||!arr)return null;const me=arr.find(x=>x.q.id===W.q.id);const r=mpShare(key,arr.map(x=>[x.q.id,x[field]]),me?me[field]:null);if(r===false)return false;const hm=Object.fromEntries(r.h);arr.forEach(x=>{const id=x.q.id;if(r.o[id]!=null)x[field]=r.o[id];else if(hm[id]!=null)x[field]=hm[id]});arr.sort((a,b)=>b[field]-a[field]||(a.q.id<b.q.id?-1:1));return true};
+
+window.mpRankE=function(key,arr,field){if(!mpOn()||!arr)return null;const me=arr.find(x=>x.q.id===W.q.id);const r=mpShare(key,arr,me?drrSer(me):null);if(r===false)return false;if(!mpOnce(key))return true;
+ const out=r.h.map(x=>{const v=r.o[x.q.id];return v?drrDes(v):x});out.sort((a,b)=>b[field]-a[field]||(a.q.id<b.q.id?-1:1));arr.length=0;out.forEach(x=>arr.push(x));return true};
+window.mpResMap=function(key,map){if(!mpOn()||!map)return null;const r=mpShare(key,map,map[W.q.id]);if(r===false)return false;if(!mpOnce(key))return true;Object.assign(map,r.h);Object.entries(r.o).forEach(([id,v])=>{if(v!=null)map[id]=v});return true};
+/* les autres passages : tous les joueurs + la meilleure et la moins bonne de l'ordinateur */
+window.mpPick=function(list,sc){const ai=list.filter(z=>!mpIsH(z.x.id)).sort((a,b)=>sc(b)-sc(a)),keep=[ai[0],ai[ai.length-1]];return list.filter(z=>mpIsH(z.x.id)||keep.includes(z))};
+window.mpPts=function(key,map){if(!mpOn()||!map)return null;const r=mpShare(key,map,map[W.q.id]);if(r===false)return false;if(!mpOnce(key))return true;Object.assign(map,r.h);Object.entries(r.o).forEach(([id,v])=>{if(v!=null)map[id]=v});return true};
+/* pub : spots identiques, chaque équipe avec un joueur garde ses vrais choix */
+window.mpPubSync=function(){const P=W.pb,q=W.q,pk=t=>({tone:t.tone,sl:t.sl,mus:t.mus,fig:t.fig,gag:t.gag,gagOk:t.gagOk,score:t.score,role:t.role,myst:t.myst,p:t.p&&t.p.n});
+ const r=mpShare('pubtv',{teams:P.teams.map(pk),res:P.res},{ti:P.my,team:pk(P.teams[P.my]),res:P.res[q.id]});if(r===false)return false;if(!mpOnce('pubtv'))return true;
+ const put=(t,d)=>{Object.assign(t,d);const p=PRODS.find(z=>z.n===d.p);if(p)t.p=p};
+ r.h.teams.forEach((d,i)=>{if(P.teams[i])put(P.teams[i],d)});Object.assign(P.res,r.h.res);
+ const order=plist().slice().reverse();order.forEach(p=>{const v=r.o[qOf(p)];if(!v)return;if(P.teams[v.ti])put(P.teams[v.ti],v.team);if(v.res)P.res[qOf(p)]=v.res});
+ const rr=seeded('porder|'+EPN()),o=P.teams.map((t,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[o[i],o[j]]=[o[j],o[i]]}P.order=o;P.ti=0;return true};
+/* distribution des rôles : rôles de l'ordinateur identiques + vrai rôle de chaque joueur */
+window.mpRoles=function(key,map,lookup){if(!mpOn()||!map)return null;const ids=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v&&v.id]));
+ const r=mpShare(key,ids(map),map[W.q.id]?map[W.q.id].id:null);if(r===false)return false;if(!mpOnce(key))return true;
+ const all={};Object.values(map).forEach(v=>{if(v)all[v.id]=v});(lookup||[]).forEach(v=>{if(v)all[v.id]=v});const m=r.h;
+ plist().forEach(p=>{const qid=qOf(p),rid=r.o[qid];if(rid==null||!(qid in m))return;const prev=m[qid];if(prev===rid)return;const holder=Object.keys(m).find(k=>k!==qid&&m[k]===rid&&!mpIsH(k));if(holder)m[holder]=prev;m[qid]=rid});
+ Object.keys(m).forEach(k=>{if(all[m[k]])map[k]=all[m[k]]});return true};
+/* girl group : la capitaine jouée par un joueur choisit vraiment */
+window.mpGGDraft=function(){const q=W.q;while(W.pool.length){const t=W.picks%2,cap=W.teams[t][0];if(cap.id===q.id)return true;let p;
+ if(mpIsH(cap.id)){const v=mpFrom('gpick'+W.picks,cap.id);if(v===false)return false;p=W.pool.find(x=>x.id===v)||W.pool[0]}else p=W.pool.slice().sort((a,b)=>ggVal(b)-ggVal(a))[0];
+ W.teams[t].push(p);W.pool=W.pool.filter(x=>x!==p);W.picks++}return true};
+
 /* ================= Barrière : on attend que tout le monde arrive aux moments communs ================= */
 const SHARED=/^(other|host|mcres|ts_ann|ts_stage|ts_others|rw_intro|shemail)$|_(title|back|night|host|stage|ann|rwintro|others)$/;
 function engP(){return MP.role==='h'?MP.P0:MP.me}
-function waitingFor(){if(!MP.curK||MP.force===MP.curK+'#'+MP.curN)return [];const me=engP();return alive().filter(p=>p!==me&&!MP.done[p]&&!MP.skip[p]&&((MP.seenOf[p]||{})[MP.curK]||0)<MP.curN)}
+function waitingFor(){if(MP.syncMiss&&MP.syncMiss.length)return MP.syncMiss.filter(p=>liveH().includes(p));if(!MP.curK||MP.force===MP.curK+'#'+MP.curN)return [];const me=engP();return alive().filter(p=>p!==me&&!MP.done[p]&&!MP.skip[p]&&((MP.seenOf[p]||{})[MP.curK]||0)<MP.curN)}
 function sendWant(){const me=engP(),f=myFacts();if(MP.role==='h'){MP.seenOf[me]=MP.seen;MP.pf[me]=f;barCast()}else toHost({t:'want',p:me,seen:MP.seen,f})}
 function barCast(){bcast({t:'bar',s:MP.seenOf,d:MP.done,f:MP.pf});refreshWait()}
-function refreshWait(){p0St();if(MP.pending&&MP.mode==='engine'&&!waitingFor().length){MP.pending=false;try{wdraw()}catch(e){console.warn(e)}}else paint()}
+function refreshWait(){p0St();if(MP.pending&&MP.mode==='engine'){MP.syncMiss=null}if(MP.pending&&MP.mode==='engine'&&!waitingFor().length){MP.pending=false;try{wdraw()}catch(e){console.warn(e)}}else paint()}
 function stepTick(){if(W.step==='other_next'){if(W.i<W.others.length-1){W.i++;W.step='other'}else{W.step='host';W.hi=0}}
  if(W.step==='tso_next'&&W.oTS){if(W.oi<W.oTS.length-1){W.oi++;W.step='ts_others'}else W.step='rw_intro'}
  const sk=W.step+'|'+(W.i||0)+'|'+(W.oi||0);if(sk===MP.lastSK)return;MP.lastSK=sk;
  if(SHARED.test(W.step)){MP.seen[sk]=(MP.seen[sk]||0)+1;MP.curK=sk;MP.curN=MP.seen[sk];MP.waitT=Date.now()}else MP.curK=null;sendWant()}
-setInterval(()=>{if(MP.on&&MP.mode==='engine'&&MP.pending)paint()},2000);
+setInterval(()=>{if(MP.on&&MP.mode==='engine'&&(MP.pending||waitingFor().length))paint()},2000);
+/* écrans de spectacle : on reste sur le même écran que les autres (même numéro de passage) */
+const SHOW=/^(other|ts_others|p_tv|g_perf|r_others|u_others|m_show|a_shoot|bb_perf|jt_seg|s_game|f_meet|f_lip|x_clip)$/;
+function contentKey(){const wk=$$('wk');if(!wk)return '';return [...wk.querySelectorAll('.cnt,.wtop .k')].map(e=>e.textContent.replace(/\([^)]*\)/g,'').trim()).join('|')}
+function showTick(){if(MP.pending||!SHOW.test(W.step||''))return;{const wk=$$('wk');if(wk&&wk.querySelector('.opt,.cell[data-n],.pt,#lgo')){if(MP.curK&&MP.curK.startsWith('S|'))MP.curK=null;return}}const IX={other:()=>W.i,ts_others:()=>W.oi,p_tv:()=>(W.pb||{}).ti,g_perf:()=>W.ti,r_others:()=>(W.ro||{}).oi,u_others:()=>(W.su||W.u||{}).oi,a_shoot:()=>W.si,jt_seg:()=>(W.jt||{}).si,s_game:()=>[(W.sn||{}).qi,(W.sn||{}).ph].join('.'),f_meet:()=>W.bi,f_lip:()=>W.bi,x_clip:()=>(W.x||{}).ci};const ck='S|'+W.step+'|'+contentKey()+'|'+(IX[W.step]?IX[W.step]():'');if(ck===MP.lastCK)return;MP.lastCK=ck;MP.seen[ck]=(MP.seen[ck]||0)+1;MP.curK=ck;MP.curN=MP.seen[ck];MP.waitT=Date.now();sendWant()}
 let rOrig=null;function rRestore(){if(rOrig){Math.random=rOrig;rOrig=null}}
 document.addEventListener('click',e=>{if(!MP.on||MP.mode!=='engine'||typeof W==='undefined'||!W)return;const wk=$$('wk');if(!wk||!wk.contains(e.target))return;rRestore();rOrig=Math.random;Math.random=seeded('c|'+skey());setTimeout(rRestore,0)},true);
 window.addEventListener('click',()=>rRestore(),false);
@@ -73,7 +125,7 @@ window.addEventListener('click',()=>rRestore(),false);
 function decisionScreen(){const wk=$$('wk');return !!(wk&&wk.querySelector('.opt,.cell[data-n],.aslp,.lpb,#lgo'))}
 function turnP(){if(MP.turnOv)return MP.turnOv;return (typeof W!=='undefined'&&W&&W.q)?pOf(W.q.id):null}
 function paint(st){const bar=$$('mpbar'),wk=$$('wk');if(!bar||!wk||!MP.started)return;
- if(!st){if(MP.role==='h'&&MP.mode==='shared')st=sharedState();else if(MP.mode==='engine'){st=MP.role==='h'&&MP.P0!=='h'?{k:'watch'}:{k:MP.pending?'wait':'mine',wf:waitingFor()}}else st=MP.gst||{k:'watch'}}
+ if(!st){if(MP.role==='h'&&MP.mode==='shared')st=sharedState();else if(MP.mode==='engine'){st=MP.role==='h'&&MP.P0!=='h'?{k:'watch'}:{k:(MP.pending||waitingFor().length)?'wait':'mine',wf:waitingFor()}}else st=MP.gst||{k:'watch'}}
  const meQ=qOf(MP.me),out=meQ&&MP.out[meQ];let html='',cls='on ',block=false;
  const names=a=>a.map(pname).join(', ');
  if(st.k==='mine'){html=`<b>✨ À toi</b> · ${qn(meQ)}`;cls+='mine'}
@@ -84,7 +136,7 @@ function paint(st){const bar=$$('mpbar'),wk=$$('wk');if(!bar||!wk||!MP.started)r
  else {html=out?`<b>👀 Tu es éliminée</b> · tu regardes la saison`:`<b>👀 En direct</b>`;cls+='wait';block=true}
  bar.className=cls;bar.innerHTML=html;wk.classList.toggle('mpwait',block);const sk=$$('mpskip');if(sk)sk.onclick=()=>{MP.force=MP.curK+'#'+MP.curN;refreshWait()}}
 function sharedState(){if(decisionScreen()||MP.turnOv){return {k:'turn',p:turnP()}}return {k:'vote',wf:alive().filter(p=>MP.votes[p]!==MP.dv)}}
-function p0St(){if(MP.role!=='h'||MP.mode!=='engine'||MP.P0==='h')return;const c=MP.conns[MP.P0];if(c&&c.open)try{c.send({t:'st',st:{k:MP.pending?'wait':'mine',wf:waitingFor()},out:MP.out})}catch(e){}}
+function p0St(){if(MP.role!=='h'||MP.mode!=='engine'||MP.P0==='h')return;const c=MP.conns[MP.P0];if(c&&c.open)try{c.send({t:'st',st:{k:(MP.pending||waitingFor().length)?'wait':'mine',wf:waitingFor()},out:MP.out})}catch(e){}}
 function hostPaintAll(){if(MP.role!=='h')return;const st=MP.mode==='shared'?sharedState():null;if(st)bcast({t:'st',st,out:MP.out});paint(st||undefined)}
 
 /* ================= Hôte : écran commun (miroir) ================= */
@@ -122,13 +174,14 @@ function wrapLipsync(){if(W.step!=='ls_dec'||!W.t2||W.t2.length<2)return;const H
 
 /* ================= Hôte : début d'épisode + crochets ================= */
 function hostNewEp(){try{for(const id in MP.out)if(W.cast&&W.cast.some(x=>x.id===id)){delete MP.out[id];say(qn(id)+' revient dans la compétition !');bcast({t:'toast',m:qn(id)+' revient dans la compétition !'})}}catch(e){}const A=alive();MP.P0=A.includes('h')?'h':A[0];if(qOf(MP.P0)&&W.q.id!==qOf(MP.P0))W.q=Qid(qOf(MP.P0));
- MP.seed=Math.floor(Math.random()*1e9);MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.curK=null;MP.force=null;MP.done={};MP.entries={};MP.skip={};MP.hit=false;MP.merging=false;MP.pending=false;MP.votes={};MP.turnOv=null;MP.factSent=0;
+ MP.seed=Math.floor(Math.random()*1e9);MP.sync={};MP.done1={};MP.syncMiss=null;MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.lastCK=null;MP.curK=null;MP.force=null;MP.done={};MP.entries={};MP.skip={};MP.hit=false;MP.merging=false;MP.pending=false;MP.votes={};MP.turnOv=null;MP.factSent=0;
  if(A.length<2||NOMERGE.includes(W.kind)){MP.mode='shared';bcast({t:'shared'});return}
  MP.mode='engine';let s0;try{s0=drrSer(W)}catch(e){MP.mode='shared';bcast({t:'shared'});return}bcast({t:'ep',s0,P0:MP.P0,out:MP.out,seed:MP.seed})}
 function hostHooks(){const H=humanQs();
+ if(/^z_(perf|iv)$/.test(W.step||'')&&W.z&&W.z.top3){const x=W.z.top3[W.z.pi||0];if(x&&H.includes(x.id)&&W.q.id!==x.id)W.q=x}
  if(/^lp_(pick|stage|box)$/.test(W.step||'')&&W.lp&&W.lp.ret){const L=W.lp,c=[L.ret[L.rnd],L.opp].filter(id=>id&&H.includes(id));if(c.length&&!c.includes(W.q.id))W.q=Qid(c[0])}
  if(W.step==='k_match'&&W.k&&W.k.m&&W.k.m.qs){const hs=W.k.m.qs.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
- if(/ls_intro|lsintro|ls_go|ls_dec|as_lip|as_lsprep|f_lslook/.test(W.step||'')&&W.t2&&W.t2.length){const hs=W.t2.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
+ if(/ls_intro|lsintro|ls_go|ls_dec|as_lip|as_lsprep|as_top2|as_delib|as_chat|as_rev|as_lsintro|as_lsres|f_lslook/.test(W.step||'')&&W.t2&&W.t2.length){const hs=W.t2.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
  if(/(^|_)results$/.test(W.step||'')&&W.elim&&W.elim.q&&H.includes(W.elim.q.id)&&H.length>=2){const e=W.elim.q.id;MP.out[e]=1;if(W.q.id===e)W.q=Qid(humanQs()[0]);const m=qn(e)+' ('+pname(pOf(e))+') est éliminée. La saison continue !';say(m);bcast({t:'toast',m})}}
 
 /* ================= Enveloppe du moteur (tous les appareils) ================= */
@@ -146,6 +199,7 @@ function install(){if(window._mpInst)return;window._mpInst=1;inner0=wdraw;instal
    if(MP.role==='h')try{MP.pre=drrSer(W)}catch(e){}
    MP.inDraw=true;const _r=Math.random;Math.random=seeded('d|'+skey());try{inner0.apply(this,arguments)}finally{MP.inDraw=false;Math.random=_r}
    if(MP.hit){MP.mode='wait';drawEntryWait();if(MP.role==='h')hostCheckMerge();return}
+   try{showTick()}catch(e){}
    paint();if(MP.role==='h'){MP.dv++;observe();pushDom();p0St()}return}
   inner0.apply(this,arguments);
   if(MP.role==='h'){MP.dv++;MP.votes={};wrapLipsync();observe();pushDom();hostPaintAll();if(W.step!==MP.wStep){MP.wStep=W.step;pushW()}}};
@@ -183,7 +237,7 @@ function hostMsg(p,d){
 let gdv=0;
 function guestMsg(d){
  if(d.t==='dom'){gdv=d.dv||0;if(MP.mode!=='mirror')return;const wk=$$('wk');if(!wk)return;const n=document.createElement('div');n.id='wk';n.className=wk.className;n.setAttribute('style',d.s||'');n.innerHTML=packIn(d.h);try{morphdom(wk,n)}catch(e){wk.innerHTML=n.innerHTML;wk.setAttribute('style',d.s||'')}const vw=$$('v-werk');if(vw)vw.style.backgroundImage=packIn(d.vb||'');const he=$$('hud-ep');if(he&&d.ep)he.textContent=d.ep}
- else if(d.t==='ep'){MP.out=d.out||{};MP.P0=d.P0;MP.seed=d.seed||1;MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.curK=null;MP.force=null;MP.done={};MP.hit=false;MP.pending=false;MP.gst=null;
+ else if(d.t==='ep'){MP.out=d.out||{};MP.P0=d.P0;MP.seed=d.seed||1;MP.sync={};MP.done1={};MP.syncMiss=null;MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.lastCK=null;MP.curK=null;MP.force=null;MP.done={};MP.hit=false;MP.pending=false;MP.gst=null;
   const myq=qOf(MP.me);if(!myq||MP.out[myq]||d.P0===MP.me){MP.mode='mirror';paint();return}
   try{W=drrDes(d.s0);W.q=Qid(myq);W.look=null;W.rLook=null}catch(e){console.warn(e);return}MP.mode='engine';try{stopMusic()}catch(e){}wdraw()}
  else if(d.t==='bar'){MP.seenOf=d.s||{};MP.done=d.d||{};MP.pf=d.f||{};refreshWait()}
