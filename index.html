@@ -988,9 +988,9 @@ function wdraw0(){if(!window._pkOk){const w=$('wk');if(w)w.innerHTML='<div class
   <div class="react">${r}</div><div class="dock" style="position:relative;background:none"><button class="choose" id="wgo">Suite</button></div>`;
   $('wgo').onclick=()=>{W.others=CQ().filter(x=>x.id!==q.id).sort(()=>Math.random()-.5);W.i=0;goConf([[q.id,(asTxt()?INTRO_AS:INTRO)[q.id]]],'other','Les autres queens arrivent')};
  }else if(W.step==='other'){
-  const o=W.others[W.i];playMusic(o.id);const _o=o,line=(asTxt()?LINES_AS:LINES)[o.id][Math.floor(Math.random()*3)][1];
+  const o=W.others[W.i];playMusic(o.id);const _mf=window.MP&&MP.on&&MP.facts&&MP.facts[o.id],_o=o,line=_mf&&_mf.line?_mf.line:(asTxt()?LINES_AS:LINES)[o.id][Math.floor(Math.random()*3)][1];
   wk.style.setProperty('--c',o.c);
-  wk.innerHTML=`<div class="cnt">${W.i+1}/${W.others.length}</div><div class="scene"><div class="bubble"><small>${o.name.toUpperCase()}</small>« ${line} »</div><img class="q" src="${fullImg(o.id,bestLook(o.id))}" alt="${o.name}"></div>
+  wk.innerHTML=`<div class="cnt">${W.i+1}/${W.others.length}</div><div class="scene"><div class="bubble"><small>${o.name.toUpperCase()}</small>« ${line} »</div><img class="q" src="${fullImg(o.id,_mf&&_mf.look?_mf.look:bestLook(o.id))}" alt="${o.name}"></div>
   <div class="react">${rnd(asTxt()?REACT_AS:REACT)}</div><div class="dock" style="position:relative;background:none"><button class="choose" id="wgo" data-nosfx="1">Suite</button></div>`;
   $('wgo').onclick=()=>goConf([[o.id,(asTxt()?INTRO_AS:INTRO)[o.id]]],'other_next',W.i<W.others.length-1?'Queen suivante':'Suite');
  }else{
