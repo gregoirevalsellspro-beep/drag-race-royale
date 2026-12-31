@@ -11,7 +11,7 @@
 const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/morphdom@2.7.4/dist/morphdom-umd.min.js'];
 const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
 const NOMERGE=['lala','smack','finale'];
-const MP=window.MP={on:false,role:null,me:null,code:null,peer:null,conn:null,conns:{},players:{},fmt:'classique',mode:'lobby',out:{},gone:{},skip:{},epKey:null,P0:'h',idx:0,lastStep:null,wants:{},done:{},entries:{},facts:{},pre:null,hit:false,merging:false,votes:{},dv:0,turnOv:null,started:false,view:'home'};
+const MP=window.MP={on:false,role:null,me:null,code:null,peer:null,conn:null,conns:{},players:{},fmt:'classique',mode:'lobby',out:{},gone:{},skip:{},epKey:null,P0:'h',seed:1,seen:{},seenOf:{},pf:{},lastSK:null,curK:null,curN:0,done:{},entries:{},pre:null,hit:false,merging:false,votes:{},dv:0,turnOv:null,started:false,view:'home'};
 const $$=id=>document.getElementById(id);
 const Qid=id=>Q.find(x=>x.id===id);
 const qn=id=>{const x=Qid(id);return x?x.name:id};
@@ -31,12 +31,43 @@ function revMap(){const n=Object.keys(PK).length;if(!rev||n!==revN){rev={};for(c
 function packOut(h){if(!h||h.indexOf('blob:')<0)return h;const r=revMap();return h.replace(/blob:[^"')\s&]+/g,u=>r[u]?'pk::'+r[u]:u)}
 function packIn(h){return !h||h.indexOf('pk::')<0?h:h.replace(/pk::([^"')\s&]+)/g,(m,k)=>PK[k]||k)}
 
-/* ================= Barrière : on attend que tout le monde ait choisi ================= */
+/* ================= Hasard partagé : même tirage sur tous les téléphones ================= */
+function hsh(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function seeded(key){let a=hsh(MP.seed+'|'+key);return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function withR(r,fn){const o=Math.random;Math.random=r;try{return fn()}finally{Math.random=o}}
+function skey(){return (typeof EPN==='function'?EPN():0)+'|'+W.step+'|'+(W.i||0)+'|'+(W.oi||0)+'|'+(W.hi||0)+'|'+(W.tsi||0)}
+function sOrder(key){const r=seeded('ord|'+EPN()+'|'+key),a=CQ().map(x=>x.id);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+window.mpOrder=function(key){return sOrder(key).map(Qid)};
+window.mpFact=function(qid){const p=pOf(qid);if(!p||p===engP()||!alive().includes(p))return null;return MP.pf[p]||null};
+function myFacts(){const f={look:W.look,line:W.line,shootSc:W.shootSc};try{if(W.myTS){const r=Object.assign({},W.myTS);delete r.q;r.t=W.tal;r.look=W.tLook;f.ts=JSON.parse(JSON.stringify(r))}}catch(e){}return f}
+/* mini challenge : classement calculé pareil partout, avec les vrais scores des joueurs */
+function installShared(){if(window._mpSh)return;window._mpSh=1;
+ const mc0=mcScores;mcScores=function(me){if(!MP.on||MP.mode!=='engine')return mc0.apply(this,arguments);
+  return CQ().map(x=>{const r=seeded('mc|'+EPN()+'|'+x.id);const f=x.id===me.id?{shootSc:W.shootSc,look:W.look}:mpFact(x.id);let look,fit;
+   if(f&&f.shootSc!=null){look=f.look||bestLook(x.id);fit=f.shootSc*.75}else{look=withR(r,()=>bestLook(x.id));fit=18+r()*16}
+   return {q:x,look,s:x.st[7]*4+fit+r()*10}}).sort((a,b)=>b.s-a.s)};
+}
+/* talent show : même ordre partout, vrais numéros des joueurs, la gagnante du mini challenge passe en dernière */
+window.mpTS=function(){const q=W.q,me=W.myTS;let ids=sOrder('ts');const mw=W.res&&W.res[0]&&W.res[0].q.id;if(mw&&ids.includes(mw)){ids=ids.filter(x=>x!==mw);ids.push(mw)}
+ return ids.map(id=>{const o=Qid(id);if(id===q.id){const r=Object.assign({},me);return Object.assign(r,{q,t:W.tal,look:W.tLook})}
+  const f=mpFact(id);if(f&&f.ts)return Object.assign({},f.ts,{q:o});
+  const r=seeded('ts|'+EPN()+'|'+id);return withR(r,()=>{const ti=Math.floor(Math.random()*3),t=TAL[o.id][ti];const used=[bestLook(o.id)];const look=((TALLOOK[o.id]||[])[ti]||[]).find(n=>!used.includes(n))||bestFor(o.id,t[3],used);const fit=costumeFit(o.id,look,t[3]);const sc=talentScore(o,t,Math.random()<.5?'safe':'big',null,fit);return Object.assign({q:o,t,look},sc)})})};
+
+/* ================= Barrière : on attend que tout le monde arrive aux moments communs ================= */
+const SHARED=/^(other|host|mcres|ts_ann|ts_stage|ts_others|rw_intro|shemail)$|_(title|back|night|host|stage|ann|rwintro|others)$/;
 function engP(){return MP.role==='h'?MP.P0:MP.me}
-function waitingFor(){const me=engP();return alive().filter(p=>p!==me&&!MP.done[p]&&!MP.skip[p]&&(MP.wants[p]||0)<MP.idx)}
-function sendWant(){const me=engP(),v=MP.done[me]?1e9:MP.idx;if(MP.role==='h'){MP.wants[me]=v;barCast()}else toHost({t:'want',p:me,i:v})}
-function barCast(){bcast({t:'bar',w:MP.wants,d:MP.done});refreshWait()}
+function waitingFor(){if(!MP.curK||MP.force===MP.curK+'#'+MP.curN)return [];const me=engP();return alive().filter(p=>p!==me&&!MP.done[p]&&!MP.skip[p]&&((MP.seenOf[p]||{})[MP.curK]||0)<MP.curN)}
+function sendWant(){const me=engP(),f=myFacts();if(MP.role==='h'){MP.seenOf[me]=MP.seen;MP.pf[me]=f;barCast()}else toHost({t:'want',p:me,seen:MP.seen,f})}
+function barCast(){bcast({t:'bar',s:MP.seenOf,d:MP.done,f:MP.pf});refreshWait()}
 function refreshWait(){p0St();if(MP.pending&&MP.mode==='engine'&&!waitingFor().length){MP.pending=false;try{wdraw()}catch(e){console.warn(e)}}else paint()}
+function stepTick(){if(W.step==='other_next'){if(W.i<W.others.length-1){W.i++;W.step='other'}else{W.step='host';W.hi=0}}
+ if(W.step==='tso_next'&&W.oTS){if(W.oi<W.oTS.length-1){W.oi++;W.step='ts_others'}else W.step='rw_intro'}
+ const sk=W.step+'|'+(W.i||0)+'|'+(W.oi||0);if(sk===MP.lastSK)return;MP.lastSK=sk;
+ if(SHARED.test(W.step)){MP.seen[sk]=(MP.seen[sk]||0)+1;MP.curK=sk;MP.curN=MP.seen[sk];MP.waitT=Date.now()}else MP.curK=null;sendWant()}
+setInterval(()=>{if(MP.on&&MP.mode==='engine'&&MP.pending)paint()},2000);
+let rOrig=null;function rRestore(){if(rOrig){Math.random=rOrig;rOrig=null}}
+document.addEventListener('click',e=>{if(!MP.on||MP.mode!=='engine'||typeof W==='undefined'||!W)return;const wk=$$('wk');if(!wk||!wk.contains(e.target))return;rRestore();rOrig=Math.random;Math.random=seeded('c|'+skey());setTimeout(rRestore,0)},true);
+window.addEventListener('click',()=>rRestore(),false);
 
 /* ================= Bandeau ================= */
 function decisionScreen(){const wk=$$('wk');return !!(wk&&wk.querySelector('.opt,.cell[data-n],.aslp,.lpb,#lgo'))}
@@ -46,12 +77,12 @@ function paint(st){const bar=$$('mpbar'),wk=$$('wk');if(!bar||!wk||!MP.started)r
  const meQ=qOf(MP.me),out=meQ&&MP.out[meQ];let html='',cls='on ',block=false;
  const names=a=>a.map(pname).join(', ');
  if(st.k==='mine'){html=`<b>✨ À toi</b> · ${qn(meQ)}`;cls+='mine'}
- else if(st.k==='wait'){html=`<b>⏳ En attente</b> de ${names(st.wf||[])}…`;cls+='wait';block=true}
+ else if(st.k==='wait'){html=`<b>⏳ En attente</b> de ${names(st.wf||[])}…`+(MP.role&&MP.mode==='engine'&&Date.now()-(MP.waitT||0)>25000?' <button class="mprc" id="mpskip">Continuer</button>':'');cls+='wait';block=true}
  else if(st.k==='entries'){html=`<b>✅ Semaine terminée</b> · en attente de ${names(st.wf||[])}…`;cls+='wait';block=true}
  else if(st.k==='turn'){const mine=st.p===MP.me;html=mine?`<b>✨ À toi de choisir</b> · ${qn(qOf(st.p))}`:`<b>⏳ Au tour de ${pname(st.p)}</b> · ${qn(qOf(st.p))}`;cls+=mine?'mine':'wait';block=!mine}
  else if(st.k==='vote'){const A=alive(),wf=st.wf||[],waitMe=wf.includes(MP.me);html=out||!A.includes(MP.me)?`<b>👀 Tu regardes la suite</b>`:waitMe?`<b>👉 À toi de valider</b> · ${A.length-wf.length}/${A.length} prêtes`:`<b>✅ Prête</b> · en attente de ${names(wf)}…`;cls+=waitMe&&!out?'mine':'wait';block=out||!waitMe}
  else {html=out?`<b>👀 Tu es éliminée</b> · tu regardes la saison`:`<b>👀 En direct</b>`;cls+='wait';block=true}
- bar.className=cls;bar.innerHTML=html;wk.classList.toggle('mpwait',block)}
+ bar.className=cls;bar.innerHTML=html;wk.classList.toggle('mpwait',block);const sk=$$('mpskip');if(sk)sk.onclick=()=>{MP.force=MP.curK+'#'+MP.curN;refreshWait()}}
 function sharedState(){if(decisionScreen()||MP.turnOv){return {k:'turn',p:turnP()}}return {k:'vote',wf:alive().filter(p=>MP.votes[p]!==MP.dv)}}
 function p0St(){if(MP.role!=='h'||MP.mode!=='engine'||MP.P0==='h')return;const c=MP.conns[MP.P0];if(c&&c.open)try{c.send({t:'st',st:{k:MP.pending?'wait':'mine',wf:waitingFor()},out:MP.out})}catch(e){}}
 function hostPaintAll(){if(MP.role!=='h')return;const st=MP.mode==='shared'?sharedState():null;if(st)bcast({t:'st',st,out:MP.out});paint(st||undefined)}
@@ -66,7 +97,7 @@ function observe(){const wk=$$('wk');if(!wk||wk._mpObs)return;wk._mpObs=new Muta
 window.mpMerge=function(F){try{if(!MP.on||!Array.isArray(F))return F;
  if(MP.merging){for(const qid in MP.entries){const old=F.find(x=>x&&x.q&&x.q.id===qid);if(!old)continue;const e=drrDes(MP.entries[qid].e);Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,e);const rv=MP.entries[qid].rv;if(rv){W.rvS=W.rvS||{};W.rvS[qid]=rv}}MP.merging=false;return F}
  if(MP.mode==='engine'&&!MP.hit&&W&&W.q){const e=F.find(x=>x&&x.q&&x.q.id===W.q.id);if(!e)return F;MP.hit=true;MP.hitKind=MP.inDraw?'draw':'click';const rec={e:drrSer(e),rv:(W.rvS||{})[W.q.id]||null};const me=engP();MP.done[me]=true;
-  if(MP.role==='h'){MP.entries[W.q.id]=rec;MP.wants[me]=1e9;barCast()}else{toHost({t:'entry',p:me,q:W.q.id,e:rec.e,rv:rec.rv});toHost({t:'want',p:me,i:1e9})}}
+  if(MP.role==='h'){MP.entries[W.q.id]=rec;barCast()}else{toHost({t:'entry',p:me,q:W.q.id,e:rec.e,rv:rec.rv})}}
 }catch(err){console.warn(err)}return F};
 function entryWait(){return alive().filter(p=>!MP.entries[qOf(p)]&&!MP.skip[p])}
 function drawEntryWait(){const wk=$$('wk');if(!wk)return;const wf=MP.role==='h'?entryWait():(MP.gst&&MP.gst.wf)||[];const me=MP.role==='h'?qOf(MP.P0):qOf(MP.me);if(!me)return;
@@ -91,9 +122,9 @@ function wrapLipsync(){if(W.step!=='ls_dec'||!W.t2||W.t2.length<2)return;const H
 
 /* ================= Hôte : début d'épisode + crochets ================= */
 function hostNewEp(){try{for(const id in MP.out)if(W.cast&&W.cast.some(x=>x.id===id)){delete MP.out[id];say(qn(id)+' revient dans la compétition !');bcast({t:'toast',m:qn(id)+' revient dans la compétition !'})}}catch(e){}const A=alive();MP.P0=A.includes('h')?'h':A[0];if(qOf(MP.P0)&&W.q.id!==qOf(MP.P0))W.q=Qid(qOf(MP.P0));
- MP.idx=0;MP.lastStep=null;MP.wants={};MP.done={};MP.entries={};MP.facts={};MP.skip={};MP.hit=false;MP.merging=false;MP.pending=false;MP.votes={};MP.turnOv=null;MP.factSent=0;
+ MP.seed=Math.floor(Math.random()*1e9);MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.curK=null;MP.force=null;MP.done={};MP.entries={};MP.skip={};MP.hit=false;MP.merging=false;MP.pending=false;MP.votes={};MP.turnOv=null;MP.factSent=0;
  if(A.length<2||NOMERGE.includes(W.kind)){MP.mode='shared';bcast({t:'shared'});return}
- MP.mode='engine';let s0;try{s0=drrSer(W)}catch(e){MP.mode='shared';bcast({t:'shared'});return}bcast({t:'ep',s0,P0:MP.P0,out:MP.out})}
+ MP.mode='engine';let s0;try{s0=drrSer(W)}catch(e){MP.mode='shared';bcast({t:'shared'});return}bcast({t:'ep',s0,P0:MP.P0,out:MP.out,seed:MP.seed})}
 function hostHooks(){const H=humanQs();
  if(/^lp_(pick|stage|box)$/.test(W.step||'')&&W.lp&&W.lp.ret){const L=W.lp,c=[L.ret[L.rnd],L.opp].filter(id=>id&&H.includes(id));if(c.length&&!c.includes(W.q.id))W.q=Qid(c[0])}
  if(W.step==='k_match'&&W.k&&W.k.m&&W.k.m.qs){const hs=W.k.m.qs.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
@@ -102,19 +133,18 @@ function hostHooks(){const H=humanQs();
 
 /* ================= Enveloppe du moteur (tous les appareils) ================= */
 let inner0=null;
-function install(){if(window._mpInst)return;window._mpInst=1;inner0=wdraw;
+function install(){if(window._mpInst)return;window._mpInst=1;inner0=wdraw;installShared();
  wdraw=function(){if(!MP.on)return inner0.apply(this,arguments);
   if(MP.mode==='mirror'||MP.mode==='lobby')return;
   if(MP.mode==='wait'){drawEntryWait();return}
   if(MP.role==='h'){const k=EPN()+'|'+(W.epOff||0);if(k!==MP.epKey&&!MP.merging){MP.epKey=k;hostNewEp()}try{hostHooks()}catch(e){}}
   if(MP.mode==='engine'){
    if(MP.hit){MP.mode='wait';drawEntryWait();if(MP.role==='h')hostCheckMerge();return}
-   if(W.step!==MP.lastStep){MP.lastStep=W.step;MP.idx++;sendWant()}
+   stepTick();
    if(waitingFor().length){MP.pending=true;paint();p0St();return}
    MP.pending=false;
    if(MP.role==='h')try{MP.pre=drrSer(W)}catch(e){}
-   MP.inDraw=true;try{inner0.apply(this,arguments)}finally{MP.inDraw=false}
-   if(W.step==='enter'&&W.line&&!MP.factSent){MP.factSent=1;const f={q:W.q.id,line:W.line,look:W.look};MP.facts[W.q.id]=f;sendAll({t:'fact',f})}
+   MP.inDraw=true;const _r=Math.random;Math.random=seeded('d|'+skey());try{inner0.apply(this,arguments)}finally{MP.inDraw=false;Math.random=_r}
    if(MP.hit){MP.mode='wait';drawEntryWait();if(MP.role==='h')hostCheckMerge();return}
    paint();if(MP.role==='h'){MP.dv++;observe();pushDom();p0St()}return}
   inner0.apply(this,arguments);
@@ -146,22 +176,20 @@ function sharedClick(p,path){if(!alive().includes(p))return;const el=resolve(pat
 function hostMsg(p,d){
  if(d.t==='hello'){MP.players[p]=Object.assign(MP.players[p]||{},{name:(d.name||'').trim()||('Joueur '+plist().length)});lobbySync();lobbyDraw()}
  else if(d.t==='pick'){if(plist().some(x=>x!==p&&qOf(x)===d.id)){MP.conns[p].send({t:'err',m:'Cette queen est déjà prise !'});return}MP.players[p].q=d.id;lobbySync();lobbyDraw()}
- else if(d.t==='want'){MP.wants[d.p]=d.i;barCast()}
- else if(d.t==='entry'){MP.entries[d.q]={e:d.e,rv:d.rv};MP.done[d.p]=true;MP.wants[d.p]=1e9;barCast();hostCheckMerge()}
- else if(d.t==='fact'){MP.facts[d.f.q]=d.f;bcast({t:'fact',f:d.f})}
+ else if(d.t==='want'){MP.seenOf[d.p]=d.seen||{};if(d.f)MP.pf[d.p]=d.f;barCast()}
+ else if(d.t==='entry'){MP.entries[d.q]={e:d.e,rv:d.rv};MP.done[d.p]=true;barCast();hostCheckMerge()}
  else if(d.t==='click'){if(d.dv!=null&&d.dv!==MP.dv)return;if(MP.mode==='shared')sharedClick(p,d.path||[]);else if(MP.mode==='engine'&&p===MP.P0)fire(resolve(d.path||[]))}
 }
 let gdv=0;
 function guestMsg(d){
  if(d.t==='dom'){gdv=d.dv||0;if(MP.mode!=='mirror')return;const wk=$$('wk');if(!wk)return;const n=document.createElement('div');n.id='wk';n.className=wk.className;n.setAttribute('style',d.s||'');n.innerHTML=packIn(d.h);try{morphdom(wk,n)}catch(e){wk.innerHTML=n.innerHTML;wk.setAttribute('style',d.s||'')}const vw=$$('v-werk');if(vw)vw.style.backgroundImage=packIn(d.vb||'');const he=$$('hud-ep');if(he&&d.ep)he.textContent=d.ep}
- else if(d.t==='ep'){MP.out=d.out||{};MP.P0=d.P0;MP.idx=0;MP.lastStep=null;MP.wants={};MP.done={};MP.hit=false;MP.pending=false;MP.facts={};MP.factSent=0;MP.gst=null;
+ else if(d.t==='ep'){MP.out=d.out||{};MP.P0=d.P0;MP.seed=d.seed||1;MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.curK=null;MP.force=null;MP.done={};MP.hit=false;MP.pending=false;MP.gst=null;
   const myq=qOf(MP.me);if(!myq||MP.out[myq]||d.P0===MP.me){MP.mode='mirror';paint();return}
   try{W=drrDes(d.s0);W.q=Qid(myq);W.look=null;W.rLook=null}catch(e){console.warn(e);return}MP.mode='engine';try{stopMusic()}catch(e){}wdraw()}
- else if(d.t==='bar'){MP.wants=d.w||{};MP.done=d.d||{};refreshWait()}
+ else if(d.t==='bar'){MP.seenOf=d.s||{};MP.done=d.d||{};MP.pf=d.f||{};refreshWait()}
  else if(d.t==='shared'){MP.mode='mirror';MP.gst=null;paint()}
  else if(d.t==='st'){MP.gst=d.st;MP.out=d.out||MP.out;if(MP.mode==='wait'&&d.st.k==='entries'){drawEntryWait();return}if(MP.mode==='mirror')paint(d.st)}
  else if(d.t==='w'){if(MP.mode==='mirror')try{W=drrDes(d.s)}catch(e){}}
- else if(d.t==='fact'){MP.facts[d.f.q]=d.f}
  else if(d.t==='m'){if(MP.mode!=='mirror')return;try{if(d.f==='p')playMusic(d.id);else if(d.f==='o')playOnce(d.id,d.from)}catch(e){}setTimeout(()=>{try{const a=MUS&&MUS.cur;if(a&&a.paused)MP.tapMus=a}catch(e){}},400)}
  else if(d.t==='fx'){if(MP.mode==='mirror')try{(d.f==='w'?popWord:sparkles).apply(null,d.a)}catch(e){}}
  else if(d.t==='toast')say(d.m);
@@ -211,7 +239,7 @@ function startSeason(){const P=plist();if(P.length<2||P.some(p=>!qOf(p)))return;
 /* ================= Salon ================= */
 function modal(){let m=$$('mpm');if(!m){m=document.createElement('div');m.id='mpm';document.body.appendChild(m)}return m}
 function closeModal(){const m=$$('mpm');if(m)m.remove()}
-function face(id){return `<img src="${PKF('img/'+id+'.webp')}" alt="" style="${typeof faceCrop==='function'?faceCrop(id):''}">`}
+function face(id){return `<img src="img/face/${id}.webp" onerror="this.onerror=null;this.src='${PKF('img/'+id+'.webp')}'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`}
 function tiles(mine,taken){return Q.filter(x=>x.st&&!x.soon).map(x=>{const t=taken.includes(x.id);return `<button class="mpt${x.id===mine?' on':''}${t?' off':''}" data-q="${x.id}" ${t?'disabled':''}><span class="mpf">${face(x.id)}</span><span>${x.name}</span></button>`}).join('')}
 function lobbyDraw(){if(MP.started)return;const m=modal();const v=MP.view||'home';let nm='';try{nm=localStorage.getItem('drr_mpname')||''}catch(e){}
  const head=`<div class="mph"><b>👯 MULTIJOUEUR</b><button class="mpx" id="mpx">✕</button></div>`;

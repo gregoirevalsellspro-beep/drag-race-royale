@@ -981,6 +981,7 @@ function wdraw0(){if(!window._pkOk){const w=$('wk');if(w)w.innerHTML='<div class
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{W.line=(asTxt()?LINES_AS:LINES)[q.id][+b.dataset.i][1];W.step='enter';wdraw()});
   $('wback').onclick=()=>{removeUsed(q.id,W.look);W.step='look';wdraw()};
  }else if(W.step==='enter'){
+  if(window.MP&&MP.on&&MP.mode==='engine'&&window.mpOrder){W.others=mpOrder('enter');W.i=0;W.step='other';return wdraw()}
   playMusic(q.id);
   const sig=(LOOKS[q.id].find(x=>x[0]===W.look)||[0,2])[1];
   const r=sig>=8?"Silence total : ton look a fait son effet.":sig>=6?"Quelques regards jaloux sur ton look…":"Les queens se demandent si c’est vraiment toi, ce look…";
@@ -988,9 +989,9 @@ function wdraw0(){if(!window._pkOk){const w=$('wk');if(w)w.innerHTML='<div class
   <div class="react">${r}</div><div class="dock" style="position:relative;background:none"><button class="choose" id="wgo">Suite</button></div>`;
   $('wgo').onclick=()=>{W.others=CQ().filter(x=>x.id!==q.id).sort(()=>Math.random()-.5);W.i=0;goConf([[q.id,(asTxt()?INTRO_AS:INTRO)[q.id]]],'other','Les autres queens arrivent')};
  }else if(W.step==='other'){
-  const o=W.others[W.i];playMusic(o.id);const _mf=window.MP&&MP.on&&MP.facts&&MP.facts[o.id],_o=o,line=_mf&&_mf.line?_mf.line:(asTxt()?LINES_AS:LINES)[o.id][Math.floor(Math.random()*3)][1];
+  const o=W.others[W.i];playMusic(o.id);const _me=o.id===q.id,_mf=!_me&&window.mpFact?mpFact(o.id):null,_o=o,line=_me?W.line:_mf&&_mf.line?_mf.line:(asTxt()?LINES_AS:LINES)[o.id][Math.floor(Math.random()*3)][1];
   wk.style.setProperty('--c',o.c);
-  wk.innerHTML=`<div class="cnt">${W.i+1}/${W.others.length}</div><div class="scene"><div class="bubble"><small>${o.name.toUpperCase()}</small>« ${line} »</div><img class="q" src="${fullImg(o.id,_mf&&_mf.look?_mf.look:bestLook(o.id))}" alt="${o.name}"></div>
+  wk.innerHTML=`<div class="cnt">${W.i+1}/${W.others.length}</div><div class="scene"><div class="bubble"><small>${o.name.toUpperCase()}</small>« ${line} »</div><img class="q" src="${fullImg(o.id,_me?W.look:_mf&&_mf.look?_mf.look:bestLook(o.id))}" alt="${o.name}"></div>
   <div class="react">${rnd(asTxt()?REACT_AS:REACT)}</div><div class="dock" style="position:relative;background:none"><button class="choose" id="wgo" data-nosfx="1">Suite</button></div>`;
   $('wgo').onclick=()=>goConf([[o.id,(asTxt()?INTRO_AS:INTRO)[o.id]]],'other_next',W.i<W.others.length-1?'Queen suivante':'Suite');
  }else{
@@ -1124,7 +1125,7 @@ function wdrawTS(){
  }else if(W.step==='ts_perform'){
   playMusic('t_'+W.tal[3]);
   const used=getUsed(q.id),me={q,look:W.tLook,...talentScore(q,W.tal,W.amb,W.reh,costumeFit(q.id,W.tLook,W.tal[3]))};
-  W.myTS=me;
+  W.myTS=me;if(window.MP&&MP.on&&MP.mode==='engine'&&window.mpTS){W.others=CQ().filter(x=>x.id!==q.id);W.oTS=null;W.oi=0;W.step='ts_others';return wdraw()}
   wk.innerHTML=`<div class="stage"><div class="wtop"><div class="k">TALENT SHOW</div><h3>${W.tal[0]}</h3></div>
    <div class="scene">${(()=>{const on=['danse','cabaret','defile'].includes(W.tal[3]),C=on?crewSides(W.tCrew=W.tCrew||rnd(['rose','bleu','noir']),0,'cmT'):['',''];return C[0]+`<img class="q" src="${fullImg(q.id,W.tLook)}" alt="${q.name}" style="${on?'max-width:44%;object-fit:contain':''}">`+C[1]})()}</div>
    <div class="glabel">RÉACTION DU PUBLIC</div><div class="gauge2"><span id="g"></span></div>
@@ -1135,6 +1136,7 @@ function wdrawTS(){
   setTimeout(()=>{const v=$('verdict');if(!v||W.step!=='ts_perform')return;v.textContent=me.fail?'Oups… le numéro a raté ! Le public grimace.':me.s>=80?'Ovation ! Le werk room est debout !':me.s>=60?'Belle prestation, le public a aimé.':'Le public reste mitigé…';v.style.opacity=1;if(me.fail)popWord('OUPS…','#888');else if(me.s>=80){popWord('SLAY !','#ffd400');sparkles(16)}const b=$('wgo');b.disabled=false;b.style.opacity=1},5200);
   $('wgo').onclick=()=>{W.others=CQ().filter(x=>x.id!==q.id);W.oi=0;W.oTS=W.others.map(o=>{const ti=Math.floor(Math.random()*3),t=TAL[o.id][ti];const used=[bestLook(o.id)];const look=((TALLOOK[o.id]||[])[ti]||[]).find(n=>!used.includes(n))||bestFor(o.id,t[3],used);const fit=costumeFit(o.id,look,t[3]);const r=talentScore(o,t,Math.random()<.5?'safe':'big',null,fit);return {q:o,t,look,...r}});const rx=rnd(W.others);goConf([[rx.id,cfLine(rx.id,me.fail||me.s<60?'bad':'good',q.name)]],'ts_others')};
  }else if(W.step==='ts_others'){
+  if(!W.oTS&&window.mpTS)W.oTS=mpTS();
   const x=W.oTS[W.oi];playMusic('t_'+x.t[3]);wk.style.setProperty('--c',x.q.c);
   wk.innerHTML=`<div class="stage"><div class="cnt">${W.oi+1}/${W.oTS.length}</div><div class="wtop"><div class="k">${x.q.name.toUpperCase()}</div><h3 style="font-size:22px">${x.t[0]}</h3></div>
    <div class="scene"><img class="q" src="${fullImg(x.q.id,x.look)}" alt="${x.q.name}"></div>
