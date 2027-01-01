@@ -1658,12 +1658,14 @@ function catChoose(list){const q=W.q,used=W.catUsed||[],fut=futFix();const bn=se
 const RWCATS=(()=>{const s=new Set();Object.values(SCORES).forEach(q=>Object.values(q).forEach(l=>Object.keys(l).forEach(c=>s.add(c))));['Look signature','Noël'].forEach(c=>s.delete(c));return [...s]})();
 const catScore=(id,look,cat)=>{let v=catScore0(id,look,cat);if(isRV(look)&&cat!=='Lip sync diva'){const s=rvSt(id,look);if(s>0)v+=3;else if(s<0)v-=2}return v};
 const catScore0=(id,look,cat)=>cat==='Best Drag'?Math.max(2,...Object.values((SCORES[id]||{})[look]||{})):((SCORES[id]||{})[look]||{})[cat]||2;
-const KFIX={gg:'Noël',rus:'La mariée',drac:'Rouge passion'};
+const KFIX={};
 const CATDESC={'Cuir et latex':'Cuir, vinyle, latex : brillant, moulant, dangereux.','Noir absolu':'Du noir, rien que du noir. Mystère et élégance.','Gothique':'Dentelle noire, corsets, velours : la nuit vous appartient.','Animal print':'Léopard, zèbre, serpent : sortez vos griffes.','Plumes et fourrure':'Plumes, boas et fausse fourrure : du volume, toujours du volume.','Rouge passion':'Rouge sang, rouge baiser, rouge danger.','Or et lumière':'Doré, métallisé, effet bijou.','Paillettes partout':'Des paillettes, encore des paillettes, toujours des paillettes.','Disco fever':'Boules à facettes, lamé et pattes d’eph : on danse !','Bal de gala':'Robes de soirée, traînes et glamour absolu.','Avant-garde':'Des silhouettes jamais vues. Surprenez-moi.','Hollywood rétro':'L’âge d’or du cinéma : satin, gants longs et ondulations.','Royauté':'Couronnes, capes et majesté.','Mythologie':'Déesses, nymphes et créatures légendaires.','Space age':'Le futur vu des années 60 : argent, blanc et géométrie.','Pop 80s':'Couleurs fluo, épaulettes et énergie pop.','Jardin fleuri':'Des fleurs partout : le printemps sur le runway.','Tropical':'Fruits, palmiers et couleurs vives : vacances !','Carnaval':'Plumes, strass et fête : le carnaval débarque.','Années folles':'Charleston, franges et perles : bienvenue dans les années 20.','Sous la mer':'Coquillages, coraux et créatures des profondeurs.','Y2K':'Strass, taille basse et rose bonbon : retour en l’an 2000.','Tout en rose':'Du rose de la tête aux pieds. Rien d’autre.','Boudoir':'Lingerie, satin et déshabillés : très, très chic.','Kidcore':'Couleurs primaires, jouets et nostalgie d’enfance.','Bonbons':'Sucré, acidulé, gourmand.','Sport chic':'Le sport version haute couture.','Far West':'Chapeaux, franges et bottes : yeehaw !'};
 function catDesc(c){return CATDESC[c]||'La catégorie de la semaine.'}
-function rotCat(def){try{const fx=['Noël','La mariée','Family resemblance','Best Drag','Bal des Méchantes','Look signature','Disco','Lip sync diva'],q=W.q,used=W.catUsed||[],fut=futFix(),cast=(W.cast||[]).filter(x=>!W.elim||x.id!==W.elim.q.id);
- const U=x=>x.id===q.id?getUsed(x.id):((W.aiUsed||{})[x.id]||getUsed(x.id)),ok=c=>cast.every(x=>LOOKS[x.id]&&LOOKS[x.id].some(([n])=>!U(x).includes(n)&&catScore(x.id,n,c)>=7));
- const bn=seasonBans(),pool=RWCATS.filter(c=>!fx.includes(c)&&!used.includes(c)&&!fut.includes(c)&&!bn.includes(c)&&ok(c));return pool.length?rnd(pool):def}catch(e){return def}}
+function rotCat(def){try{const fx=['Noël','La mariée','Family resemblance','Best Drag','Bal des Méchantes','Look signature','Disco','Lip sync diva'],q=W.q,used=W.catUsed||[],fut=futFix(),bn=seasonBans();let H=[];try{H=JSON.parse(localStorage.getItem('drr_cath')||'[]')}catch(e){}
+  const mine=c=>LOOKS[q.id]&&LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=7);
+  let pool=RWCATS.filter(c=>!fx.includes(c)&&!used.includes(c)&&!fut.includes(c)&&!bn.includes(c));if(!pool.length)pool=RWCATS.filter(c=>!fx.includes(c)&&!used.includes(c));if(!pool.length)return def;
+  const fresh=pool.filter(c=>!H.includes(c)),P1=fresh.length>=3?fresh:pool,P2=P1.filter(mine),c=rnd(P2.length>=2?P2:P1);
+  H=H.filter(x=>x!==c);H.push(c);try{localStorage.setItem('drr_cath',JSON.stringify(H.slice(-18)))}catch(e){}return c}catch(e){return def}}
 function filmPre(){if(W.filmPre)return W.filmPre;let seen={};try{seen=JSON.parse(localStorage.getItem('drr_films')||'{}')}catch(e){}const ks=Object.keys(FILMS).filter(k=>!!FILMS[k].as===!!W.lala);W.filmPre=ks.slice().sort((a,b)=>(seen[a]||0)-(seen[b]||0)||Math.random()-.5)[0];return W.filmPre}
 function seasonBans(){try{const O=W.order||[],B=[];if(O.includes('rumix'))B.push(W.lala?'Tout en rose':'Or et lumière');if(O.includes('rus'))B.push('Disco fever');if(W.lala||O.includes('drac'))B.push('Gothique');if(O.includes('act')){const C={noel:'Noël',trone:'Royauté',volcan:'Tropical'}[W.film||filmPre()];if(C)B.push(C)}return B}catch(e){return []}}
 function futFix(){const O=W.order||KORDER,i=W.order?(W.oi||0):KORDER.indexOf(W.kind||'ts');return O.slice(i+1).map(k=>KFIX[k]).filter(Boolean)}
@@ -1692,7 +1694,7 @@ const CRIT2={gg:["Ton rôle de {R} dans « {G} », c’était exactement ce qu�
 function ggStart(){const q=W.q;W.ep=epFor();W.kind='gg';W.ep4={win:W.final[0],sv:W.t2.find(z=>z!==W.elim),elim:W.elim,final:W.final};const _F=W.final;
  W.cast=W.cast.filter(x=>!W.elim||x.id!==W.elim.q.id);W.aiUsed=W.aiUsed||{};W.cast.forEach(x=>{W.aiUsed[x.id]=W.aiUsed[x.id]||[...getUsed(x.id)]});
  const two=Object.keys(GG).sort(()=>Math.random()-.5).slice(0,2);W.styles=two;
- const okc=RWCATS.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat='Noël';
+ const okc=RWCATS.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=Math.random()<.3?'Noël':rotCat('Noël');
  W.ep1={win:_F[0],t2:[_F[0],_F[1]],final:_F};W.ggRes=null;W.teamAvg=null;W.vUsed=[];W.myRole=null;W.songUsed=W.songUsed||[];W.step='g_title';W.bi=0;wdraw()}
 function ggDraftAuto(){const q=W.q;while(W.pool.length){const t=W.picks%2,cap=W.teams[t][0];if(cap.id===q.id)return;const p=W.pool.slice().sort((a,b)=>ggVal(b)-ggVal(a))[0];W.teams[t].push(p);W.pool=W.pool.filter(x=>x!==p);W.picks++}}
 function ggAssign(){const q=W.q;W.mem={};W.teams.forEach((t,ti)=>{const style=W.tStyle[ti],free=ROLES.map(r=>r[0]);
@@ -1895,7 +1897,7 @@ function wdrawG(){
   setTimeout(()=>{const g=$('g');if(!g||W.ti!==ti)return;g.style.transition='width 2s ease-out';g.style.width=avg+'%';if(avg>=70)sparkles(14)},T);
   $('wgo').onclick=()=>{if(ti===0){W.ti=1;wdraw()}else{const ot=W.teams[1-myT()],rx=rnd(ot);goConf([[rx.id,cfLine(rx.id,W.ggRes[q.id].s>=60&&!W.ggRes[q.id].fail?'good':'bad',q.name)]],'g_rwintro')}};
  }else if(W.step==='g_rwintro'){
-  rwAnnounce('Quels groupes ! Et maintenant, mes reines, place au runway. Ce soir, la catégorie est…',W.cat,W.cat==='Noël'?'Sapins, guirlandes, boules et paillettes de fête.':'La catégorie de la semaine.',()=>{W.step='look';W.purpose='rw2';W.look=null;W.page=0;wdraw()});
+  rwAnnounce('Quels groupes ! Et maintenant, mes reines, place au runway. Ce soir, la catégorie est…',W.cat,W.cat==='Noël'?'Sapins, guirlandes, boules et paillettes de fête.':catDesc(W.cat),()=>{W.step='look';W.purpose='rw2';W.look=null;W.page=0;wdraw()});
  }else if(W.step==='g_rwprep'){
   const all=W.cast.map(x=>{const look=x.id===q.id?W.rLook:catPick(x.id,W.cat,W.aiUsed[x.id]);if(x.id!==q.id)W.aiUsed[x.id].push(look);const sc=catScore(x.id,look,W.cat);const gg=W.ggRes[x.id];return {q:x,look,sig:sc,gg:gg.tot,fail:gg.fail,rw:sc*7+x.st[7]*2+Math.random()*10}});
   all.forEach(a=>a.tot=a.gg*.65+a.rw*.35);W.final=fairRank(all.slice().sort((a,b)=>b.tot-a.tot),'gg',p=>p.fail?2:p.gg>=55?0:1);W.parade=all.slice().sort(()=>Math.random()-.5);W.pi=0;W.step='g_rwshow';return wdraw();
@@ -2084,7 +2086,7 @@ function dsCheck(){if(W.dsUsed||W.bonus||!DSNEXT[W.kind]||!W.lsTot)return false;
  const d=Math.abs(ta-tb)/Math.max(1,Math.max(ta,tb));if(d<.15&&Math.random()<.6){W.dsUsed=1;W.bonusNext=DSNEXT[W.kind];return true}return false}
 function actBonus(){const q=W.q;W.kind='act';W.bonus=1;W.epOff=(W.epOff||0)+1;W.ep2={win:W.final[0],sv:W.t2[0],sv2:W.t2[1],elim:null,final:W.final,ds:1};W.aiUsed=W.aiUsed||{};W.cast.forEach(x=>{W.aiUsed[x.id]=W.aiUsed[x.id]||[...getUsed(x.id)]});
  const ks=Object.keys(FILMS).filter(k=>!!FILMS[k].as===!!W.lala);W.film=ks.filter(k=>k!==W.film).sort(()=>Math.random()-.5)[0]||ks[0];const F=FILMS[W.film];
- const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=catChoose(F.rw);
+ const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=rotCat(catChoose(F.rw));
  W.aRole=null;W.aRes=null;W.aCos=null;W.areh=null;W.ad={};W.si=0;W.step='a_title';W.bi=0;wdraw()}
 function dsArrivals(drag){return genArrivals(drag);const E=W.ep2,w=E.win.q,s1=E.sv.q,s2=E.sv2.q;const used=new Set(),pick=(a,o)=>{const p=a.filter(x=>!used.has(x));const l=rnd(p.length?p:a);used.add(l);return l.replace(/\{O\}/g,o.name).replace(/\{W\}/g,w.name).replace(/\{S1\}/g,s1.name).replace(/\{S2\}/g,s2.name)};
  const L={win:['J’ai gagné la semaine dernière… mais tout le monde ne parle que du double shantay.','Gagnante, et personne n’est partie. Je n’ai même pas eu le temps de savourer.'],sv:['Double shantay ! Je vis encore sur mon petit nuage.','RuPaul m’a gardée. Cette semaine, je dois prouver qu’elle a eu raison.'],
@@ -2100,7 +2102,7 @@ function actStart(ep7){const q=W.q;const prevFilm=W.film;W.kind='act';
  const ks=Object.keys(FILMS).filter(k=>!!FILMS[k].as===!!W.lala);const fk=W.filmPre&&ks.includes(W.filmPre)?W.filmPre:ks.slice().sort((a,b)=>(seen[a]||0)-(seen[b]||0)||Math.random()-.5)[0];
  seen[fk]=(seen[fk]||0)+1;try{localStorage.setItem('drr_films',JSON.stringify(seen))}catch(e){}
  W.film=ep7&&prevFilm?(ks.find(k=>k!==prevFilm)||fk):fk;const F=FILMS[W.film];
- const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=catChoose(F.rw);
+ const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=rotCat(catChoose(F.rw));
  W.aRole=null;W.aRes=null;W.aCos=null;W.areh=null;W.ad={};W.si=0;W.step='a_title';W.bi=0;wdraw()}
 function actRoles(){const F=FILMS[W.film],R=F.roles.map(r=>({...r}));const n=W.cast.length;let k=0;while(R.length<n){R.push({id:'x'+k,cos:F.xcos[k%F.xcos.length],n:F.extras[k%F.extras.length]+(k>=F.extras.length?' '+(Math.floor(k/F.extras.length)+1):''),sz:0,d:'Une figurante, deux répliques. Il faudra exister autrement.',a:7,b:2,cats:F.xcats||['Paillettes partout','Bal de gala','Sport chic']});k++}
  while(R.length>n){const i=R.map(r=>r.sz).lastIndexOf(Math.min(...R.map(r=>r.sz)));R.splice(i,1)}return R}
@@ -3066,7 +3068,7 @@ Object.assign(JCH,{rus:{great:['Tu étais une vraie star de comédie musicale. J
   bad:['Ta Rusical… ma chérie, j’ai eu mal pour toi.','En {R}, rien ne fonctionnait : ni la voix, ni la choré.','Tu étais à contretemps du début à la fin.']},
  rus_d:{great:['Ta voix était juste et puissante.','La choré était parfaitement exécutée.'],good:['Belle voix, mais la choré était approximative.','Tu dansais bien, mais tu as raté quelques notes.'],meh:['Ta voix tremblait.','Tu regardais tes pieds pendant la choré.'],bad:['Tu as chanté faux sur chaque refrain.','Tu étais perdue dans la chorégraphie.']}});
 function rusStart(){rusSet();W.ep=epFor();W.kind='rus';W.ep6={win:W.final[0],sv:W.t2.find(z=>z!==W.elim),elim:W.elim,final:W.final};
- W.cast=W.cast.filter(x=>!W.elim||x.id!==W.elim.q.id);W.cat=RUS.cat||'La mariée';W.aiUsed=W.aiUsed||{};W.cast.forEach(x=>{W.aiUsed[x.id]=W.aiUsed[x.id]||[...getUsed(x.id)]});
+ W.cast=W.cast.filter(x=>!W.elim||x.id!==W.elim.q.id);W.cat=Math.random()<.3?(RUS.cat||'La mariée'):rotCat(RUS.cat||'La mariée');W.aiUsed=W.aiUsed||{};W.cast.forEach(x=>{W.aiUsed[x.id]=W.aiUsed[x.id]||[...getUsed(x.id)]});
  W.ru={reh:0,ad:{}};W.mcWin=null;W.hi=0;W.bi=0;W.step='m_title';wdraw()}
 function rusRoles(){const R=RUS.roles.map(r=>({...r})),n=W.cast.length;let k=0;
  while(R.length<n){R.push({id:'x'+k,n:RUS.extras[k%RUS.extras.length]+(k>=RUS.extras.length?' '+(Math.floor(k/RUS.extras.length)+1):''),sz:0,a:6,b:7,x:1,d:'Une figurante qui danse dans tous les numéros de groupe.'});k++}
@@ -3183,7 +3185,7 @@ function wdrawM(){
   wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=MSTYLE[+b.dataset.i];const r=rusOutcome(q,o,nm.sk,R.reh);R.ad[R.ni]=r;popWord(r.ok&&r.s>=55?(RUS.pop||['BRAVO !','YAS !','OPA !','DIVA !','OUI !'])[R.ni%5]:'OUPS…',r.ok&&r.s>=55?q.c:'#888');if(r.ok&&r.s>=55)sparkles(8);wdraw()});
   const g=$('wgo');if(g)g.onclick=()=>{if(!last){R.ni++;wdraw()}else{rusFinal();goConf([[q.id,cfLine(q.id,R.res[q.id].s>=60?(RUS.drac?'dracgood':'rusgood'):(RUS.drac?'dracflop':'rusflop'))]],'m_rwintro')}};
  }else if(W.step==='m_rwintro'){
-  rwAnnounce(RUS.rwL||'Quel spectacle ! J’ai chanté, j’ai dansé, j’ai pleuré. Place au runway. La catégorie est…',W.cat,RUS.rwD||'Voiles, dentelle et robes blanches. Ou pas blanches.',()=>{W.step='look';W.purpose='rw8';W.look=null;W.page=0;wdraw()});
+  rwAnnounce(RUS.rwL||'Quel spectacle ! J’ai chanté, j’ai dansé, j’ai pleuré. Place au runway. La catégorie est…',W.cat,W.cat!==(RUS.cat||'La mariée')?catDesc(W.cat):RUS.rwD||'Voiles, dentelle et robes blanches. Ou pas blanches.',()=>{W.step='look';W.purpose='rw8';W.look=null;W.page=0;wdraw()});
  }else if(W.step==='m_rwprep'){
   const all=W.cast.map(x=>{const look=x.id===q.id?W.rLook:catPick(x.id,W.cat,W.aiUsed[x.id]);if(x.id!==q.id)W.aiUsed[x.id].push(look);const sc=catScore(x.id,look,W.cat);const r=R.res[x.id];
    return {q:x,look,sig:sc,ru:r.s,fail:r.fail,role:r.r,rw:sc*7+x.st[7]*2+Math.random()*10}});
