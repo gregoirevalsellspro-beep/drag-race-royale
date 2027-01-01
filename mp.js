@@ -265,7 +265,7 @@ function myName(def){const v=(($$('mpname')||{}).value||'').trim()||def;try{loca
 async function host(){MP.role='h';MP.me='h';MP.players={h:{name:myName('Joueur 1'),q:null}};MP.view='wait';lobbyDraw();
  try{await loadLibs()}catch(e){MP.view='home';lobbyDraw();return say('Connexion impossible : vérifie ta connexion internet.')}
  const tryOpen=n=>{MP.code=code4();const pr=new Peer('drr-royale-'+MP.code,ICE);MP.peer=pr;
-  pr.on('open',()=>{MP.view='pick';lobbyDraw()});
+  pr.on('open',()=>{if(MP.view==='wait'){MP.view='pick';lobbyDraw()}});pr.on('disconnected',()=>{setTimeout(()=>{try{if(!pr.destroyed&&pr.disconnected)pr.reconnect()}catch(e){}},800)});
   pr.on('error',err=>{if(err&&err.type==='unavailable-id'&&n<5){pr.destroy();tryOpen(n+1)}else if(err&&err.type!=='peer-unavailable')say('Erreur de connexion : '+(err.type||err))});
   pr.on('connection',c=>{c.on('open',()=>{const name=(c.metadata&&c.metadata.name)||'';let p=plist().find(x=>x!=='h'&&MP.players[x].name===name&&MP.gone[x]);
     if(!p){if(MP.started){c.send({t:'err',m:'La saison a déjà commencé.'});setTimeout(()=>c.close(),400);return}p=['g1','g2','g3'].find(x=>!MP.players[x]);if(!p){c.send({t:'err',m:'La partie est complète (4 joueurs max).'});setTimeout(()=>c.close(),400);return}MP.players[p]={name,q:null}}
@@ -276,13 +276,18 @@ async function host(){MP.role='h';MP.me='h';MP.players={h:{name:myName('Joueur 1
 async function join(codeIn){const code=(codeIn||(($$('mpcode')||{}).value||'')).trim().toUpperCase();if(code.length!==4)return say('Le code fait 4 lettres.');MP.role='g';MP.code=code;const nm=MP.myName||myName('Joueur');MP.myName=nm;MP.view='joining';lobbyDraw();
  try{await loadLibs()}catch(e){MP.view='home';lobbyDraw();return say('Connexion impossible : vérifie ta connexion internet.')}
  installGuest();
- const pr=MP.peer||new Peer(undefined,ICE);MP.peer=pr;
- const go=()=>{const c=pr.connect('drr-royale-'+code,{reliable:true,metadata:{name:nm}});MP.conn=c;const to=setTimeout(()=>{if(!c.open){MP.view='home';lobbyDraw();say('Partie introuvable. Vérifie le code.')}},12000);
-  c.on('open',()=>{clearTimeout(to);c.send({t:'hello',name:nm});if(!MP.started){MP.view='pick';lobbyDraw()}});
+ if(MP.peer&&(MP.peer.destroyed||MP.peer.disconnected)){try{MP.peer.destroy()}catch(e){}MP.peer=null}
+ const pr=MP.peer||new Peer(undefined,ICE);MP.peer=pr;const t0=Date.now();let done=false,tries=0;
+ const fail=m=>{if(done)return;done=true;try{MP.conn&&MP.conn.close()}catch(e){}MP.view='home';lobbyDraw();say(m)};
+ const go=()=>{if(done)return;tries++;const c=pr.connect('drr-royale-'+code,{reliable:true,metadata:{name:nm}});MP.conn=c;
+  const to=setTimeout(()=>{if(c.open||done)return;let ice='';try{ice=c.peerConnection&&c.peerConnection.iceConnectionState}catch(e){}if(ice==='failed'||ice==='disconnected')fail('Le réseau bloque la connexion entre vos deux téléphones. Mettez-vous sur le même wifi (ou l’un en partage de connexion de l’autre) et réessayez.');else if(Date.now()-t0<40000){try{c.close()}catch(e){}go()}else fail('Partie introuvable. Vérifie le code, et que l’hôte garde le jeu ouvert à l’écran.')},15000);
+  c.on('open',()=>{clearTimeout(to);done=true;c.send({t:'hello',name:nm});if(!MP.started){MP.view='pick';lobbyDraw()}});
   c.on('data',d=>{if(d.t==='you'){MP.me=d.p;return}guestMsg(d)});
-  c.on('close',()=>{say('Connexion perdue avec l’hôte.');showReconnect()})};
- if(pr.open)go();else{pr.on('open',go);pr.on('error',err=>{if(err&&err.type==='peer-unavailable'){MP.view='home';lobbyDraw();say('Partie introuvable. Vérifie le code.')}})}}
+  c.on('close',()=>{if(!done)return;say('Connexion perdue avec l’hôte.');showReconnect()})};
+ pr.on('error',err=>{const t=err&&err.type;if(done)return;if(t==='peer-unavailable'){if(Date.now()-t0<40000){say('Recherche de la partie '+code+'…');setTimeout(go,3000)}else fail('Partie introuvable. Vérifie le code, et que l’hôte garde le jeu ouvert à l’écran.')}else if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){fail('Connexion au serveur impossible. Vérifie ta connexion internet et réessaie.')}});
+ if(pr.open)go();else pr.on('open',go)}
 function showReconnect(){const b=$$('mpbar');if(!b)return;b.className='on wait';b.innerHTML='<b>Connexion perdue</b> <button id="mprc" class="mprc">Se reconnecter</button>';$$('mprc').onclick=()=>{try{MP.peer&&MP.peer.destroy()}catch(e){}MP.peer=null;MP.conn=null;MP.mode='mirror';join(MP.code)}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;try{const pr=MP.peer;if(pr&&!pr.destroyed&&pr.disconnected)pr.reconnect()}catch(e){}});
 function lobbySync(){bcast({t:'lobby',players:MP.players,fmt:MP.fmt})}
 function startSeason(){const P=plist();if(P.length<2||P.some(p=>!qOf(p)))return;document.body.classList.add('mpon');MP.on=true;MP.started=true;MP.out={};MP.epKey=null;MP.mode='engine';
  try{localStorage.setItem('drr_fmt',JSON.stringify({pre:MP.fmt}));localStorage.setItem('drr_queen',qOf('h'));localStorage.removeItem('drr_used')}catch(e){}
@@ -304,7 +309,7 @@ function lobbyDraw(){if(MP.started)return;const m=modal();const v=MP.view||'home
   <button class="choose alt" id="mpjoin">Rejoindre</button></div>`;
  else if(v==='wait'||v==='joining')m.innerHTML=`<div class="mpc">${head}<div class="mpdots">${v==='wait'?'Création de la partie':'Connexion à la partie '+MP.code}<span>.</span><span>.</span><span>.</span></div></div>`;
  else if(v==='pick'){const P=plist(),mine=qOf(MP.me),taken=P.filter(p=>p!==MP.me).map(qOf).filter(Boolean),ready=P.length>=2&&P.every(p=>qOf(p));
-  m.innerHTML=`<div class="mpc mpwide">${head}${MP.role==='h'?`<div class="mpcodebox"><span>Code à partager</span><div class="mpcode">${MP.code}</div></div>`:''}
+  m.innerHTML=`<div class="mpc mpwide">${head}${MP.role==='h'?`<div class="mpcodebox"><span>Code à partager</span><div class="mpcode">${MP.code}</div><small style="display:block;opacity:.75;margin-top:6px">Garde cet écran ouvert pendant que ton amie rejoint.</small></div>`:''}
   <div class="mppl">${P.map(p=>`<div class="mpp${p===MP.me?' me':''}"><span class="mpf">${qOf(p)?face(qOf(p)):''}</span><b>${pname(p)}${p===MP.me?' (toi)':''}</b><small>${qOf(p)?qn(qOf(p)):'choisit sa queen…'}</small></div>`).join('')}${P.length<4?`<div class="mpp empty"><span class="mpf"></span><b>Place libre</b><small>${P.length<2?'en attente d’un joueur':'jusqu’à 4 joueurs'}</small></div>`:''}</div>
   <label>Choisis ta queen</label><div class="mpg">${tiles(mine,taken)}</div>
   ${MP.role==='h'?`<label>Format</label><div class="mpfm"><button class="mpb${MP.fmt==='classique'?' on':''}" data-f="classique">Classique · 14 queens</button><button class="mpb${MP.fmt==='allstars'?' on':''}" data-f="allstars">All Stars · 10 queens</button></div>
