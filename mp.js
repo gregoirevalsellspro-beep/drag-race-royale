@@ -130,6 +130,8 @@ function paint(st){const bar=$$('mpbar'),wk=$$('wk');if(!bar||!wk||!MP.started)r
  const names=a=>a.map(pname).join(', ');
  if(st.k==='mine'){html=`<b>✨ À toi</b> · ${qn(meQ)}`;cls+='mine'}
  else if(st.k==='wait'){html=`<b>⏳ En attente</b> de ${names(st.wf||[])}…`+(MP.role&&MP.mode==='engine'&&Date.now()-(MP.waitT||0)>25000?' <button class="mprc" id="mpskip">Continuer</button>':'');cls+='wait';block=true}
+ else if(st.k==='priv'){html=`<b>🤫 En coulisses</b> · tes choix restent secrets`;cls+='mine'}
+ else if(st.k==='privw'){html=`<b>🤫 Choix faits</b> · en attente de ${names(st.wf||[])}…`;cls+='wait';block=true}
  else if(st.k==='entries'){html=`<b>✅ Semaine terminée</b> · en attente de ${names(st.wf||[])}…`;cls+='wait';block=true}
  else if(st.k==='turn'){const mine=st.p===MP.me;html=mine?`<b>✨ À toi de choisir</b> · ${qn(qOf(st.p))}`:`<b>⏳ Au tour de ${pname(st.p)}</b> · ${qn(qOf(st.p))}`;cls+=mine?'mine':'wait';block=!mine}
  else if(st.k==='vote'){const A=alive(),wf=st.wf||[],waitMe=wf.includes(MP.me);html=out||!A.includes(MP.me)?`<b>👀 Tu regardes la suite</b>`:waitMe?`<b>👉 À toi de valider</b> · ${A.length-wf.length}/${A.length} prêtes`:`<b>✅ Prête</b> · en attente de ${names(wf)}…`;cls+=waitMe&&!out?'mine':'wait';block=out||!waitMe}
@@ -141,7 +143,7 @@ function hostPaintAll(){if(MP.role!=='h')return;const st=MP.mode==='shared'?shar
 
 /* ================= Hôte : écran commun (miroir) ================= */
 let domT=null,lastDom='';
-function pushDom(force){if(MP.role!=='h'||!MP.on)return;if(domT&&!force)return;clearTimeout(domT);domT=setTimeout(()=>{domT=null;if(!(MP.mode==='shared'||(MP.mode==='engine'&&MP.P0!=='h')||Object.keys(MP.out).length))return;const wk=$$('wk');if(!wk)return;const h=packOut(wk.innerHTML),st=wk.getAttribute('style')||'';const key=h+'|'+st;if(!force&&key===lastDom)return;lastDom=key;const he=$$('hud-ep'),vw=($$('v-werk')||{}).style;const sh=MP.mode==='shared'&&MP.wsPre;let ws;if(sh&&MP.wsPre!==MP.wsSent){ws=MP.wsPre;MP.wsSent=ws}bcast({t:'dom',dv:MP.dv,h,s:st,sh:!!sh,ws,pq:MP.wsQ,pst:W&&W.step,vb:packOut(vw?vw.backgroundImage||'':''),ep:he?he.textContent:''})},force?0:90)}
+function pushDom(force){if(MP.role!=='h'||!MP.on||MP.mode==='priv')return;if(domT&&!force)return;clearTimeout(domT);domT=setTimeout(()=>{domT=null;if(!(MP.mode==='shared'||(MP.mode==='engine'&&MP.P0!=='h')||Object.keys(MP.out).length))return;const wk=$$('wk');if(!wk)return;const h=packOut(wk.innerHTML),st=wk.getAttribute('style')||'';const key=h+'|'+st;if(!force&&key===lastDom)return;lastDom=key;const he=$$('hud-ep'),vw=($$('v-werk')||{}).style;const sh=MP.mode==='shared'&&MP.wsPre;let ws;if(sh&&MP.wsPre!==MP.wsSent){ws=MP.wsPre;MP.wsSent=ws}bcast({t:'dom',dv:MP.dv,h,s:st,sh:!!sh,ws,pq:MP.wsQ,pst:W&&W.step,vb:packOut(vw?vw.backgroundImage||'':''),ep:he?he.textContent:''})},force?0:90)}
 function pushW(){try{bcast({t:'w',s:drrSer(W)})}catch(e){}}
 function observe(){const wk=$$('wk');if(!wk||wk._mpObs)return;wk._mpObs=new MutationObserver(()=>pushDom());wk._mpObs.observe(wk,{subtree:true,childList:true,attributes:true,characterData:true})}
 
@@ -188,9 +190,11 @@ function hostHooks(){const H=humanQs();
 let inner0=null;
 function install(){if(window._mpInst)return;window._mpInst=1;inner0=wdraw;installShared();
  wdraw=function(){if(!MP.on)return inner0.apply(this,arguments);
+  if(MP.mode==='priv'){if(MP.privSent){privWaitDraw();return}if(W.step==='as_lsintro'||!/^(as_delib|as_chat|as_lsprep|as_lip|look|conf)$/.test(W.step||'')){privFinish();return}inner0.apply(this,arguments);paint({k:'priv'});return}
   if(MP.mode==='mirror'||MP.mode==='lobby')return;
   if(MP.mode==='wait'){drawEntryWait();return}
   if(MP.role==='h'){const k=EPN()+'|'+(W.epOff||0);if(k!==MP.epKey&&!MP.merging){MP.epKey=k;hostNewEp()}try{hostHooks()}catch(e){}}
+  if(MP.role==='h'&&MP.mode==='shared'&&W.step==='as_delib'&&W.as&&!W.as.privDone&&privPlayers().length){startPriv();return}
   if(MP.mode==='engine'){
    if(MP.hit){MP.mode='wait';drawEntryWait();if(MP.role==='h')hostCheckMerge();return}
    stepTick();
@@ -226,11 +230,27 @@ function sharedClick(p,path){if(!alive().includes(p))return;const el=resolve(pat
  MP.votes[p]=MP.dv;MP.voteEl=path;const wf=alive().filter(x=>MP.votes[x]!==MP.dv);
  if(!wf.length){MP.votes={};fire(resolve(MP.voteEl))}else hostPaintAll()}
 
+/* ================= Coulisses All Stars : délibérations privées et simultanées ================= */
+function privPlayers(){return alive().filter(p=>{const q=qOf(p);return q&&!MP.out[q]&&((W.final||[]).some(x=>x&&x.q&&x.q.id===q)||(W.cast||[]).some(x=>x.id===q))})}
+function startPriv(){const who=privPlayers();MP.privBase=drrSer(W);MP.privRes={};MP.privWho=who;MP.mode='priv';MP.privSent=false;bcast({t:'priv',s:MP.privBase,who});
+ const myq=qOf('h');if(who.includes('h')){W=drrDes(MP.privBase);W.q=Qid(myq);wdraw()}else{MP.privSent=true;privWaitDraw()}}
+function privData(){const A=W.as||{},me=W.q.id;return {q:me,pick:A.pick||null,look:(A.look||{})[me]||null,prom:W.prom||{},pact:W.pact||{},rel:W.rel||{},sway:A.sway||{}}}
+function privFinish(){if(MP.privSent)return;MP.privSent=true;const d=privData();privWaitDraw();if(MP.role==='h'){MP.privRes.h=d;privCheck()}else toHost({t:'privdone',d})}
+function privWaitDraw(){const wk=$$('wk');if(!wk)return;const wf=MP.role==='h'?(MP.privWho||[]).filter(p=>!MP.privRes[p]):((MP.gst&&MP.gst.wf)||[]);
+ wk.innerHTML=`<div class="scene"><div class="bubble"><small>RUPAUL</small>« Tes choix sont faits, et ils restent entre toi et moi… On attend que les autres queens terminent en coulisses. »</div><img class="q" src="${HV('host.webp')}" alt="RuPaul"></div><div class="react">${wf.length?'En attente de '+wf.map(pname).join(', '):'…'}</div>`;paint({k:'privw',wf})}
+function privSpectDraw(){const wk=$$('wk');if(!wk)return;wk.innerHTML=`<div class="scene"><div class="bubble"><small>RUPAUL</small>« Les gagnantes délibèrent en coulisses… Tout se décide en secret. »</div><img class="q" src="${HV('host.webp')}" alt="RuPaul"></div>`;paint({k:'privw',wf:[]})}
+function addDelta(t,b,r){if(!r||typeof r!=='object')return;for(const k in r){const rv=r[k],bv=b?b[k]:undefined;if(typeof rv==='number'){const d=rv-(typeof bv==='number'?bv:0);if(d)t[k]=(typeof t[k]==='number'?t[k]:0)+d}else if(rv&&typeof rv==='object'){if(!t[k]||typeof t[k]!=='object')t[k]={};addDelta(t[k],bv&&typeof bv==='object'?bv:{},rv)}}}
+function privCheck(){if(MP.role!=='h'||MP.mode!=='priv')return;const wf=(MP.privWho||[]).filter(p=>!MP.privRes[p]&&alive().includes(p));bcast({t:'st',st:{k:'privw',wf},out:MP.out});if(MP.privSent)privWaitDraw();if(wf.length)return;
+ const B=drrDes(MP.privBase),B0=drrDes(MP.privBase),A=B.as;B.prom=B.prom||{};B.pact=B.pact||{};A.ai=A.ai||{};A.look=A.look||{};
+ Object.values(MP.privRes).forEach(r=>{if(!r)return;if(r.pick&&A.top.some(t=>t.q.id===r.q))A.ai[r.q]=r.pick;if(r.look)A.look[r.q]=r.look;Object.assign(B.prom,r.prom||{});Object.assign(B.pact,r.pact||{});B.rel=B.rel||{};addDelta(B.rel,B0.rel||{},r.rel);A.sway=A.sway||{};addDelta(A.sway,(B0.as||{}).sway||{},r.sway)});
+ A.pick=null;A.privDone=1;A.ci=0;W=B;W.step='as_lsintro';MP.mode='shared';MP.privSent=false;bcast({t:'privend'});const p0=privPlayers()[0];try{hostHooks()}catch(e){}lastDom='';MP.wsSent=null;wdraw()}
+
 /* ================= Messages ================= */
 function hostMsg(p,d){
  if(d.t==='hello'){MP.players[p]=Object.assign(MP.players[p]||{},{name:(d.name||'').trim()||('Joueur '+plist().length)});lobbySync();lobbyDraw()}
  else if(d.t==='pick'){if(plist().some(x=>x!==p&&qOf(x)===d.id)){MP.conns[p].send({t:'err',m:'Cette queen est déjà prise !'});return}MP.players[p].q=d.id;lobbySync();lobbyDraw()}
  else if(d.t==='want'){MP.seenOf[d.p]=d.seen||{};if(d.f)MP.pf[d.p]=d.f;barCast()}
+ else if(d.t==='privdone'){if(MP.mode==='priv'){MP.privRes[p]=d.d;privCheck()}}
  else if(d.t==='entry'){MP.entries[d.q]={e:d.e,rv:d.rv};MP.done[d.p]=true;barCast();hostCheckMerge()}
  else if(d.t==='click'){if(d.dv!=null&&d.dv!==MP.dv)return;if(d.id){const b=$$(d.id);if(b&&$$('wk').contains(b))d.path=pathOf(b)}if(MP.mode==='shared')sharedClick(p,d.path||[]);else if(MP.mode==='engine'&&p===MP.P0)fire(resolve(d.path||[]))}
 }
@@ -246,10 +266,12 @@ function guestMsg(d){
   try{W=drrDes(d.s0);W.q=Qid(myq);W.look=null;W.rLook=null}catch(e){console.warn(e);return}MP.mode='engine';try{stopMusic()}catch(e){}wdraw()}
  else if(d.t==='bar'){MP.seenOf=d.s||{};MP.done=d.d||{};MP.pf=d.f||{};refreshWait()}
  else if(d.t==='shared'){MP.mode='mirror';MP.gst=null;paint()}
- else if(d.t==='st'){MP.gst=d.st;MP.out=d.out||MP.out;if(MP.mode==='wait'&&d.st.k==='entries'){drawEntryWait();return}if(MP.mode==='mirror')paint(d.st)}
+ else if(d.t==='st'){MP.gst=d.st;MP.out=d.out||MP.out;if(MP.mode==='wait'&&d.st.k==='entries'){drawEntryWait();return}if(MP.mode==='priv'&&MP.privSent&&d.st.k==='privw'){privWaitDraw();return}if(MP.mode==='mirror'&&d.st.k==='privw'){privSpectDraw();return}if(MP.mode==='mirror')paint(d.st)}
  else if(d.t==='w'){if(MP.mode==='mirror')try{W=drrDes(d.s)}catch(e){}}
  else if(d.t==='m'){if(MP.mode!=='mirror'||MP.loc)return;try{if(d.f==='p')playMusic(d.id);else if(d.f==='o')playOnce(d.id,d.from)}catch(e){}setTimeout(()=>{try{const a=MUS&&MUS.cur;if(a&&a.paused)MP.tapMus=a}catch(e){}},400)}
  else if(d.t==='fx'){if(MP.mode==='mirror'&&!MP.loc)try{(d.f==='w'?popWord:sparkles).apply(null,d.a)}catch(e){}}
+ else if(d.t==='priv'){const myq=qOf(MP.me);MP.loc=false;if(!myq||MP.out[myq]||!(d.who||[]).includes(MP.me)){MP.mode='mirror';privSpectDraw();return}try{W=drrDes(d.s);W.q=Qid(myq)}catch(e){return}MP.mode='priv';MP.privSent=false;stopMusic&&0;wdraw()}
+ else if(d.t==='privend'){if(MP.mode==='priv'){MP.mode='mirror';MP.privSent=false}}
  else if(d.t==='toast')say(d.m);
  else if(d.t==='lobby'){MP.players=d.players;MP.fmt=d.fmt;lobbyDraw()}
  else if(d.t==='start'){MP.players=d.players;guestEnter()}
