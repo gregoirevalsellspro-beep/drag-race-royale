@@ -141,7 +141,7 @@ function hostPaintAll(){if(MP.role!=='h')return;const st=MP.mode==='shared'?shar
 
 /* ================= Hôte : écran commun (miroir) ================= */
 let domT=null,lastDom='';
-function pushDom(force){if(MP.role!=='h'||!MP.on)return;if(domT&&!force)return;clearTimeout(domT);domT=setTimeout(()=>{domT=null;if(!(MP.mode==='shared'||(MP.mode==='engine'&&MP.P0!=='h')||Object.keys(MP.out).length))return;const wk=$$('wk');if(!wk)return;const h=packOut(wk.innerHTML),st=wk.getAttribute('style')||'';const key=h+'|'+st;if(!force&&key===lastDom)return;lastDom=key;const he=$$('hud-ep'),vw=($$('v-werk')||{}).style;bcast({t:'dom',dv:MP.dv,h,s:st,vb:packOut(vw?vw.backgroundImage||'':''),ep:he?he.textContent:''})},force?0:90)}
+function pushDom(force){if(MP.role!=='h'||!MP.on)return;if(domT&&!force)return;clearTimeout(domT);domT=setTimeout(()=>{domT=null;if(!(MP.mode==='shared'||(MP.mode==='engine'&&MP.P0!=='h')||Object.keys(MP.out).length))return;const wk=$$('wk');if(!wk)return;const h=packOut(wk.innerHTML),st=wk.getAttribute('style')||'';const key=h+'|'+st;if(!force&&key===lastDom)return;lastDom=key;const he=$$('hud-ep'),vw=($$('v-werk')||{}).style;const sh=MP.mode==='shared'&&MP.wsPre;let ws;if(sh&&MP.wsPre!==MP.wsSent){ws=MP.wsPre;MP.wsSent=ws}bcast({t:'dom',dv:MP.dv,h,s:st,sh:!!sh,ws,pq:MP.wsQ,pst:W&&W.step,vb:packOut(vw?vw.backgroundImage||'':''),ep:he?he.textContent:''})},force?0:90)}
 function pushW(){try{bcast({t:'w',s:drrSer(W)})}catch(e){}}
 function observe(){const wk=$$('wk');if(!wk||wk._mpObs)return;wk._mpObs=new MutationObserver(()=>pushDom());wk._mpObs.observe(wk,{subtree:true,childList:true,attributes:true,characterData:true})}
 
@@ -181,7 +181,7 @@ function hostHooks(){const H=humanQs();
  if(/^z_(perf|iv)$/.test(W.step||'')&&W.z&&W.z.top3){const x=W.z.top3[W.z.pi||0];if(x&&H.includes(x.id)&&W.q.id!==x.id)W.q=x}
  if(/^lp_(pick|stage|box)$/.test(W.step||'')&&W.lp&&W.lp.ret){const L=W.lp,c=[L.ret[L.rnd],L.opp].filter(id=>id&&H.includes(id));if(c.length&&!c.includes(W.q.id))W.q=Qid(c[0])}
  if(W.step==='k_match'&&W.k&&W.k.m&&W.k.m.qs){const hs=W.k.m.qs.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
- if(/ls_intro|lsintro|ls_go|ls_dec|as_lip|as_lsprep|as_top2|as_delib|as_chat|as_rev|as_lsintro|as_lsres|f_lslook/.test(W.step||'')&&W.t2&&W.t2.length){const hs=W.t2.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
+ if(/ls_intro|lsintro|ls_go|ls_dec|as_lip|as_lsprep|as_top2|as_bottom|as_delib|as_chat|as_rev|as_lsintro|as_lsres|f_lslook/.test(W.step||'')&&((W.as&&W.as.top&&/^as_/.test(W.step||''))||(W.t2&&W.t2.length))){const T2=(/^as_/.test(W.step||'')&&W.as&&W.as.top&&W.as.top.length)?W.as.top:W.t2;const hs=T2.filter(x=>H.includes(x.q.id));if(hs.length&&!hs.some(x=>x.q.id===W.q.id))W.q=hs[0].q}
  if(/(^|_)results$/.test(W.step||'')&&W.elim&&W.elim.q&&H.includes(W.elim.q.id)&&H.length>=2){const e=W.elim.q.id;MP.out[e]=1;if(W.q.id===e)W.q=Qid(humanQs()[0]);const m=qn(e)+' ('+pname(pOf(e))+') est éliminée. La saison continue !';say(m);bcast({t:'toast',m})}}
 
 /* ================= Enveloppe du moteur (tous les appareils) ================= */
@@ -201,7 +201,7 @@ function install(){if(window._mpInst)return;window._mpInst=1;inner0=wdraw;instal
    if(MP.hit){MP.mode='wait';drawEntryWait();if(MP.role==='h')hostCheckMerge();return}
    try{showTick()}catch(e){}
    paint();if(MP.role==='h'){MP.dv++;observe();pushDom();p0St()}return}
-  inner0.apply(this,arguments);
+  if(MP.role==='h'&&MP.mode==='shared'){try{MP.wsPre=drrSer(W);MP.wsQ=W.q&&W.q.id}catch(e){MP.wsPre=null}const _r=Math.random;Math.random=seeded('s|'+skey());try{inner0.apply(this,arguments)}finally{Math.random=_r}}else inner0.apply(this,arguments);
   if(MP.role==='h'){MP.dv++;MP.votes={};wrapLipsync();observe();pushDom();hostPaintAll();if(W.step!==MP.wStep){MP.wStep=W.step;pushW()}}};
  const am=applyMom;applyMom=function(F){window.mpMerge(F);return am.apply(this,arguments)};
  const ps=pickSeason2;pickSeason2=function(me,f){const r=ps.apply(this,arguments);try{if(MP.on){const fixed=['mauricette','dolly','dafal','nenustar'],hq=plist().map(qOf).filter(Boolean);hq.forEach(q=>{if(r.includes(q))return;let i=r.length-1;while(i>0&&(hq.includes(r[i])||fixed.includes(r[i])))i--;r[i]=q})}}catch(e){}return r};
@@ -218,7 +218,7 @@ function installHostFx(){if(window._mpFx)return;window._mpFx=1;
 document.addEventListener('click',e=>{if(!MP.on||MP.role!=='h'||MP.mode!=='engine'||MP.hit)return;const wk=$$('wk');if(!wk||!wk.contains(e.target))return;try{MP.preClick=drrSer(W);MP.prePath=pathOf(e.target)}catch(x){}},true);
 function pathOf(t){const wk=$$('wk'),path=[];let el=t;while(el&&el!==wk){const p=el.parentElement;if(!p)return path;path.unshift([...p.children].indexOf(el));el=p}return path}
 function resolve(path){let el=$$('wk');for(const i of path){if(!el||!el.children[i])return null;el=el.children[i]}return el}
-function fire(el){if(!el)return;const b=el.closest('button,[data-i],[data-n],.opt,.cell,.aslp,.lpb,a')||el;MP.firing=true;try{b.click()}finally{MP.firing=false}}
+function fire(el){if(!el)return;const b=el.closest('button,[data-i],[data-n],.opt,.cell,.aslp,.lpb,a')||el;MP.firing=true;try{if(typeof b.click==='function')b.click();else b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))}finally{MP.firing=false}}
 window.mpTestClick=function(p,el){sharedClick(p,pathOf(el))};
 function sharedClick(p,path){if(!alive().includes(p))return;const el=resolve(path);if(!el)return;
  if(decisionScreen()||MP.turnOv){if(turnP()!==p){if(p==='h')say('C’est au tour de '+pname(turnP())+' !');return}fire(el);return}
@@ -232,11 +232,15 @@ function hostMsg(p,d){
  else if(d.t==='pick'){if(plist().some(x=>x!==p&&qOf(x)===d.id)){MP.conns[p].send({t:'err',m:'Cette queen est déjà prise !'});return}MP.players[p].q=d.id;lobbySync();lobbyDraw()}
  else if(d.t==='want'){MP.seenOf[d.p]=d.seen||{};if(d.f)MP.pf[d.p]=d.f;barCast()}
  else if(d.t==='entry'){MP.entries[d.q]={e:d.e,rv:d.rv};MP.done[d.p]=true;barCast();hostCheckMerge()}
- else if(d.t==='click'){if(d.dv!=null&&d.dv!==MP.dv)return;if(MP.mode==='shared')sharedClick(p,d.path||[]);else if(MP.mode==='engine'&&p===MP.P0)fire(resolve(d.path||[]))}
+ else if(d.t==='click'){if(d.dv!=null&&d.dv!==MP.dv)return;if(d.id){const b=$$(d.id);if(b&&$$('wk').contains(b))d.path=pathOf(b)}if(MP.mode==='shared')sharedClick(p,d.path||[]);else if(MP.mode==='engine'&&p===MP.P0)fire(resolve(d.path||[]))}
 }
 let gdv=0;
 function guestMsg(d){
- if(d.t==='dom'){gdv=d.dv||0;if(MP.mode!=='mirror')return;const wk=$$('wk');if(!wk)return;const n=document.createElement('div');n.id='wk';n.className=wk.className;n.setAttribute('style',d.s||'');n.innerHTML=packIn(d.h);try{morphdom(wk,n)}catch(e){wk.innerHTML=n.innerHTML;wk.setAttribute('style',d.s||'')}const vw=$$('v-werk');if(vw)vw.style.backgroundImage=packIn(d.vb||'');const he=$$('hud-ep');if(he&&d.ep)he.textContent=d.ep}
+ if(d.t==='dom'){gdv=d.dv||0;if(MP.mode!=='mirror')return;const wk=$$('wk');if(!wk)return;
+  if(d.ws)MP.gws=d.ws;const myq=qOf(MP.me);
+  const LOCBAN=/^(ls_|k_|lp_|z_perf|zx_|f_lip|as_lip|x_clip|bb_perf|y_game|s_game)/;
+  if(d.sh&&MP.gws&&myq&&!MP.out[myq]&&d.pq!==myq&&!LOCBAN.test(d.pst||'')){const vw0=$$('v-werk');if(vw0)vw0.style.backgroundImage=packIn(d.vb||'');const he0=$$('hud-ep');if(he0&&d.ep)he0.textContent=d.ep;if(!d.ws&&MP.loc)return;try{W=drrDes(MP.gws);W.q=Qid(myq);MP.loc=true;const _r=Math.random;Math.random=seeded('s|'+skey());try{inner0()}finally{Math.random=_r}if(!$$('rsgo'))return;throw new Error('rescue')}catch(e){console.warn('local render',e);MP.loc=false}}
+  MP.loc=false;if(d.sh&&myq&&d.pq&&d.pq!==myq&&d.h)d.h=d.h.replace(/ \((toi|TOI)\)/g,'');const n=document.createElement('div');n.id='wk';n.className=wk.className;n.setAttribute('style',d.s||'');n.innerHTML=packIn(d.h);try{morphdom(wk,n)}catch(e){wk.innerHTML=n.innerHTML;wk.setAttribute('style',d.s||'')}const vw=$$('v-werk');if(vw)vw.style.backgroundImage=packIn(d.vb||'');const he=$$('hud-ep');if(he&&d.ep)he.textContent=d.ep}
  else if(d.t==='ep'){MP.out=d.out||{};MP.P0=d.P0;MP.seed=d.seed||1;MP.sync={};MP.done1={};MP.syncMiss=null;MP.seen={};MP.seenOf={};MP.pf={};MP.lastSK=null;MP.lastCK=null;MP.curK=null;MP.force=null;MP.done={};MP.hit=false;MP.pending=false;MP.gst=null;
   const myq=qOf(MP.me);if(!myq||MP.out[myq]||d.P0===MP.me){MP.mode='mirror';paint();return}
   try{W=drrDes(d.s0);W.q=Qid(myq);W.look=null;W.rLook=null}catch(e){console.warn(e);return}MP.mode='engine';try{stopMusic()}catch(e){}wdraw()}
@@ -244,8 +248,8 @@ function guestMsg(d){
  else if(d.t==='shared'){MP.mode='mirror';MP.gst=null;paint()}
  else if(d.t==='st'){MP.gst=d.st;MP.out=d.out||MP.out;if(MP.mode==='wait'&&d.st.k==='entries'){drawEntryWait();return}if(MP.mode==='mirror')paint(d.st)}
  else if(d.t==='w'){if(MP.mode==='mirror')try{W=drrDes(d.s)}catch(e){}}
- else if(d.t==='m'){if(MP.mode!=='mirror')return;try{if(d.f==='p')playMusic(d.id);else if(d.f==='o')playOnce(d.id,d.from)}catch(e){}setTimeout(()=>{try{const a=MUS&&MUS.cur;if(a&&a.paused)MP.tapMus=a}catch(e){}},400)}
- else if(d.t==='fx'){if(MP.mode==='mirror')try{(d.f==='w'?popWord:sparkles).apply(null,d.a)}catch(e){}}
+ else if(d.t==='m'){if(MP.mode!=='mirror'||MP.loc)return;try{if(d.f==='p')playMusic(d.id);else if(d.f==='o')playOnce(d.id,d.from)}catch(e){}setTimeout(()=>{try{const a=MUS&&MUS.cur;if(a&&a.paused)MP.tapMus=a}catch(e){}},400)}
+ else if(d.t==='fx'){if(MP.mode==='mirror'&&!MP.loc)try{(d.f==='w'?popWord:sparkles).apply(null,d.a)}catch(e){}}
  else if(d.t==='toast')say(d.m);
  else if(d.t==='lobby'){MP.players=d.players;MP.fmt=d.fmt;lobbyDraw()}
  else if(d.t==='start'){MP.players=d.players;guestEnter()}
@@ -256,7 +260,7 @@ function installGuest(){if(window._mpGuest)return;window._mpGuest=1;
   e.preventDefault();e.stopPropagation();
   if(e.target.closest('.relbtn')){try{relOpen()}catch(x){}return}
   if(e.target.closest('.trbtn')){try{trOpen()}catch(x){}return}
-  toHost({t:'click',path:pathOf(e.target),dv:gdv})},true)}
+  const bi=e.target.closest('button[id]');toHost({t:'click',path:pathOf(e.target),id:bi&&wk.contains(bi)?bi.id:null,dv:gdv})},true)}
 function guestEnter(){if(MP.started)return;document.body.classList.add('mpon');MP.started=true;MP.on=true;MP.mode='mirror';install();closeModal();try{stopMusic()}catch(e){}['v-intro','v-grid','v-fiche','v-ep1'].forEach(i=>{const v=$$(i);if(v)v.classList.remove('on')});$$('v-werk').classList.add('on');try{localStorage.removeItem('drr_used')}catch(e){}paint();say('La saison commence !')}
 
 /* ================= Connexion ================= */
