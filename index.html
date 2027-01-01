@@ -1694,7 +1694,7 @@ const CRIT2={gg:["Ton rôle de {R} dans « {G} », c’était exactement ce qu�
 function ggStart(){const q=W.q;W.ep=epFor();W.kind='gg';W.ep4={win:W.final[0],sv:W.t2.find(z=>z!==W.elim),elim:W.elim,final:W.final};const _F=W.final;
  W.cast=W.cast.filter(x=>!W.elim||x.id!==W.elim.q.id);W.aiUsed=W.aiUsed||{};W.cast.forEach(x=>{W.aiUsed[x.id]=W.aiUsed[x.id]||[...getUsed(x.id)]});
  const two=Object.keys(GG).sort(()=>Math.random()-.5).slice(0,2);W.styles=two;
- const okc=RWCATS.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=Math.random()<.3?'Noël':rotCat('Noël');
+ const okc=RWCATS.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=rotCat('Paillettes partout');
  W.ep1={win:_F[0],t2:[_F[0],_F[1]],final:_F};W.ggRes=null;W.teamAvg=null;W.vUsed=[];W.myRole=null;W.songUsed=W.songUsed||[];W.step='g_title';W.bi=0;wdraw()}
 function ggDraftAuto(){const q=W.q;while(W.pool.length){const t=W.picks%2,cap=W.teams[t][0];if(cap.id===q.id)return;const p=W.pool.slice().sort((a,b)=>ggVal(b)-ggVal(a))[0];W.teams[t].push(p);W.pool=W.pool.filter(x=>x!==p);W.picks++}}
 function ggAssign(){const q=W.q;W.mem={};W.teams.forEach((t,ti)=>{const style=W.tStyle[ti],free=ROLES.map(r=>r[0]);
@@ -2086,7 +2086,7 @@ function dsCheck(){if(W.dsUsed||W.bonus||!DSNEXT[W.kind]||!W.lsTot)return false;
  const d=Math.abs(ta-tb)/Math.max(1,Math.max(ta,tb));if(d<.15&&Math.random()<.6){W.dsUsed=1;W.bonusNext=DSNEXT[W.kind];return true}return false}
 function actBonus(){const q=W.q;W.kind='act';W.bonus=1;W.epOff=(W.epOff||0)+1;W.ep2={win:W.final[0],sv:W.t2[0],sv2:W.t2[1],elim:null,final:W.final,ds:1};W.aiUsed=W.aiUsed||{};W.cast.forEach(x=>{W.aiUsed[x.id]=W.aiUsed[x.id]||[...getUsed(x.id)]});
  const ks=Object.keys(FILMS).filter(k=>!!FILMS[k].as===!!W.lala);W.film=ks.filter(k=>k!==W.film).sort(()=>Math.random()-.5)[0]||ks[0];const F=FILMS[W.film];
- const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=rotCat(catChoose(F.rw));
+ const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=W.film==='noel'&&Math.random()<.3?'Noël':rotCat(catChoose(F.rw));
  W.aRole=null;W.aRes=null;W.aCos=null;W.areh=null;W.ad={};W.si=0;W.step='a_title';W.bi=0;wdraw()}
 function dsArrivals(drag){return genArrivals(drag);const E=W.ep2,w=E.win.q,s1=E.sv.q,s2=E.sv2.q;const used=new Set(),pick=(a,o)=>{const p=a.filter(x=>!used.has(x));const l=rnd(p.length?p:a);used.add(l);return l.replace(/\{O\}/g,o.name).replace(/\{W\}/g,w.name).replace(/\{S1\}/g,s1.name).replace(/\{S2\}/g,s2.name)};
  const L={win:['J’ai gagné la semaine dernière… mais tout le monde ne parle que du double shantay.','Gagnante, et personne n’est partie. Je n’ai même pas eu le temps de savourer.'],sv:['Double shantay ! Je vis encore sur mon petit nuage.','RuPaul m’a gardée. Cette semaine, je dois prouver qu’elle a eu raison.'],
@@ -2102,7 +2102,7 @@ function actStart(ep7){const q=W.q;const prevFilm=W.film;W.kind='act';
  const ks=Object.keys(FILMS).filter(k=>!!FILMS[k].as===!!W.lala);const fk=W.filmPre&&ks.includes(W.filmPre)?W.filmPre:ks.slice().sort((a,b)=>(seen[a]||0)-(seen[b]||0)||Math.random()-.5)[0];
  seen[fk]=(seen[fk]||0)+1;try{localStorage.setItem('drr_films',JSON.stringify(seen))}catch(e){}
  W.film=ep7&&prevFilm?(ks.find(k=>k!==prevFilm)||fk):fk;const F=FILMS[W.film];
- const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=rotCat(catChoose(F.rw));
+ const okc=F.rw.filter(c=>LOOKS[q.id].some(([n])=>!getUsed(q.id).includes(n)&&catScore(q.id,n,c)>=6));W.cat=W.film==='noel'&&Math.random()<.3?'Noël':rotCat(catChoose(F.rw));
  W.aRole=null;W.aRes=null;W.aCos=null;W.areh=null;W.ad={};W.si=0;W.step='a_title';W.bi=0;wdraw()}
 function actRoles(){const F=FILMS[W.film],R=F.roles.map(r=>({...r}));const n=W.cast.length;let k=0;while(R.length<n){R.push({id:'x'+k,cos:F.xcos[k%F.xcos.length],n:F.extras[k%F.extras.length]+(k>=F.extras.length?' '+(Math.floor(k/F.extras.length)+1):''),sz:0,d:'Une figurante, deux répliques. Il faudra exister autrement.',a:7,b:2,cats:F.xcats||['Paillettes partout','Bal de gala','Sport chic']});k++}
  while(R.length>n){const i=R.map(r=>r.sz).lastIndexOf(Math.min(...R.map(r=>r.sz)));R.splice(i,1)}return R}
