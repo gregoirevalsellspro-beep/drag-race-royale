@@ -130,6 +130,7 @@ function paint(st){const bar=$$('mpbar'),wk=$$('wk');if(!bar||!wk||!MP.started)r
  const names=a=>a.map(pname).join(', ');
  if(st.k==='mine'){html=`<b>✨ À toi</b> · ${qn(meQ)}`;cls+='mine'}
  else if(st.k==='wait'){html=`<b>⏳ En attente</b> de ${names(st.wf||[])}…`+(MP.role&&MP.mode==='engine'&&Date.now()-(MP.waitT||0)>25000?' <button class="mprc" id="mpskip">Continuer</button>':'');cls+='wait';block=true}
+ else if(st.k==='gm'){const me=MP.me==='h';html=me?`<b>👉 Tu fais avancer</b> · pour tout le monde`:`<b>👀 ${pname('h')} fait avancer</b>`;cls+=me?'mine':'wait';block=!me}
  else if(st.k==='priv'){html=`<b>🤫 En coulisses</b> · tes choix restent secrets`;cls+='mine'}
  else if(st.k==='privw'){html=`<b>🤫 Choix faits</b> · en attente de ${names(st.wf||[])}…`;cls+='wait';block=true}
  else if(st.k==='entries'){html=`<b>✅ Semaine terminée</b> · en attente de ${names(st.wf||[])}…`;cls+='wait';block=true}
@@ -137,7 +138,7 @@ function paint(st){const bar=$$('mpbar'),wk=$$('wk');if(!bar||!wk||!MP.started)r
  else if(st.k==='vote'){const A=alive(),wf=st.wf||[],waitMe=wf.includes(MP.me);html=out||!A.includes(MP.me)?`<b>👀 Tu regardes la suite</b>`:waitMe?`<b>👉 À toi de valider</b> · ${A.length-wf.length}/${A.length} prêtes`:`<b>✅ Prête</b> · en attente de ${names(wf)}…`;cls+=waitMe&&!out?'mine':'wait';block=out||!waitMe}
  else {html=out?`<b>👀 Tu es éliminée</b> · tu regardes la saison`:`<b>👀 En direct</b>`;cls+='wait';block=true}
  bar.className=cls;bar.innerHTML=html;wk.classList.toggle('mpwait',block);const sk=$$('mpskip');if(sk)sk.onclick=()=>{MP.force=MP.curK+'#'+MP.curN;refreshWait()}}
-function sharedState(){if(decisionScreen()||MP.turnOv){return {k:'turn',p:turnP()}}return {k:'vote',wf:alive().filter(p=>MP.votes[p]!==MP.dv)}}
+function sharedState(){if(decisionScreen()||MP.turnOv){return {k:'turn',p:turnP()}}return {k:'gm'}}
 function p0St(){if(MP.role!=='h'||MP.mode!=='engine'||MP.P0==='h')return;const c=MP.conns[MP.P0];if(c&&c.open)try{c.send({t:'st',st:{k:(MP.pending||waitingFor().length)?'wait':'mine',wf:waitingFor()},out:MP.out})}catch(e){}}
 function hostPaintAll(){if(MP.role!=='h')return;const st=MP.mode==='shared'?sharedState():null;if(st)bcast({t:'st',st,out:MP.out});paint(st||undefined)}
 
@@ -206,7 +207,7 @@ function install(){if(window._mpInst)return;window._mpInst=1;inner0=wdraw;instal
    try{showTick()}catch(e){}
    paint();if(MP.role==='h'){MP.dv++;observe();pushDom();p0St()}return}
   if(MP.role==='h'&&MP.mode==='shared'){try{MP.wsPre=drrSer(W);MP.wsQ=W.q&&W.q.id}catch(e){MP.wsPre=null}const _r=Math.random;Math.random=seeded('s|'+skey());try{inner0.apply(this,arguments)}finally{Math.random=_r}}else inner0.apply(this,arguments);
-  if(MP.role==='h'){MP.dv++;MP.votes={};wrapLipsync();observe();pushDom();hostPaintAll();if(W.step!==MP.wStep){MP.wStep=W.step;pushW()}}};
+  if(MP.role==='h'){MP.dv++;MP.votes={};if(MP.mode==='shared'&&MP.lockK!==skey()){MP.lockK=skey();MP.lockT=Date.now()+3000;const wk=$$('wk');if(wk){wk.classList.add('mplock');clearTimeout(MP.lockTo);MP.lockTo=setTimeout(()=>{const w2=$$('wk');if(w2)w2.classList.remove('mplock')},3000)}}wrapLipsync();observe();pushDom();hostPaintAll();if(W.step!==MP.wStep){MP.wStep=W.step;pushW()}}};
  const am=applyMom;applyMom=function(F){window.mpMerge(F);return am.apply(this,arguments)};
  const ps=pickSeason2;pickSeason2=function(me,f){const r=ps.apply(this,arguments);try{if(MP.on){const fixed=['mauricette','dolly','dafal','nenustar'],hq=plist().map(qOf).filter(Boolean);hq.forEach(q=>{if(r.includes(q))return;let i=r.length-1;while(i>0&&(hq.includes(r[i])||fixed.includes(r[i])))i--;r[i]=q})}}catch(e){}return r};
 }
@@ -224,18 +225,23 @@ function pathOf(t){const wk=$$('wk'),path=[];let el=t;while(el&&el!==wk){const p
 function resolve(path){let el=$$('wk');for(const i of path){if(!el||!el.children[i])return null;el=el.children[i]}return el}
 function fire(el){if(!el)return;const b=el.closest('button,[data-i],[data-n],.opt,.cell,.aslp,.lpb,a')||el;MP.firing=true;try{if(typeof b.click==='function')b.click();else b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))}finally{MP.firing=false}}
 window.mpTestClick=function(p,el){sharedClick(p,pathOf(el))};
-function sharedClick(p,path){if(!alive().includes(p))return;const el=resolve(path);if(!el)return;
- if(decisionScreen()||MP.turnOv){if(turnP()!==p){if(p==='h')say('C’est au tour de '+pname(turnP())+' !');return}fire(el);return}
+function sharedClick(p,path){if(!alive().includes(p)&&p!=='h')return;const el=resolve(path);if(!el)return;
+ if(decisionScreen()||MP.turnOv){if(turnP()!==p){if(p==='h')say('C’est au tour de '+pname(turnP())+' !');return}setTimeout(()=>fire(el),0);return}
  if(!el.closest('button,.stage,[onclick],.dock'))return;
- MP.votes[p]=MP.dv;MP.voteEl=path;const wf=alive().filter(x=>MP.votes[x]!==MP.dv);
- if(!wf.length){MP.votes={};fire(resolve(MP.voteEl))}else hostPaintAll()}
+ if(p!=='h')return;if(Date.now()<(MP.lockT||0))return;MP.votes={};const dv=MP.dv;setTimeout(()=>{if(MP.dv===dv)fire(el)},0)}
 
 /* ================= Coulisses All Stars : délibérations privées et simultanées ================= */
+function pmRoute(m){if(MP.role==='h'){if(m.to==='h')return pmIn(m);const c=MP.conns[m.to];if(c&&c.open)try{c.send(m)}catch(e){}}else toHost(m)}
+function pmIn(m){MP.pin=MP.pin||{};MP.prep=MP.prep||{};MP.pdn=MP.pdn||{};if(m.k==='plea')MP.pin[m.from]=m;else if(m.k==='rep')MP.prep[m.from]=m;else if(m.k==='done')MP.pdn[m.from]=1;
+ if(MP.mode==='priv'&&!MP.privSent&&W&&W.step==='as_delib'){try{wdraw()}catch(e){}}}
+window.mpPriv={hum:q=>!!(MP.on&&MP.mode==='priv'&&q&&q!==qOf(MP.me)&&humanQs().includes(q)),
+ send:(toQ,k,data)=>{const to=pOf(toQ);if(!to)return;pmRoute(Object.assign({t:'pm',k,from:qOf(MP.me),to},data||{}))},
+ pin:q=>(MP.pin||{})[q]||null,prep:q=>(MP.prep||{})[q]||null,pdone:q=>!!(MP.pdn||{})[q]||!humanQs().includes(q)};
 function privPlayers(){return alive().filter(p=>{const q=qOf(p);return q&&!MP.out[q]&&((W.final||[]).some(x=>x&&x.q&&x.q.id===q)||(W.cast||[]).some(x=>x.id===q))})}
-function startPriv(){const who=privPlayers();MP.privBase=drrSer(W);MP.privRes={};MP.privWho=who;MP.mode='priv';MP.privSent=false;bcast({t:'priv',s:MP.privBase,who});
+function startPriv(){const who=privPlayers();MP.pin={};MP.prep={};MP.pdn={};MP.privBase=drrSer(W);MP.privRes={};MP.privWho=who;MP.mode='priv';MP.privSent=false;bcast({t:'priv',s:MP.privBase,who});
  const myq=qOf('h');if(who.includes('h')){W=drrDes(MP.privBase);W.q=Qid(myq);wdraw()}else{MP.privSent=true;privWaitDraw()}}
 function privData(){const A=W.as||{},me=W.q.id;return {q:me,pick:A.pick||null,look:(A.look||{})[me]||null,prom:W.prom||{},pact:W.pact||{},rel:W.rel||{},sway:A.sway||{}}}
-function privFinish(){if(MP.privSent)return;MP.privSent=true;const d=privData();privWaitDraw();if(MP.role==='h'){MP.privRes.h=d;privCheck()}else toHost({t:'privdone',d})}
+function privFinish(){if(MP.privSent)return;MP.privSent=true;try{const me=qOf(MP.me);(MP.role==='h'?MP.privWho:(MP.privWhoG||[])).forEach(p=>{if(p!==MP.me)pmRoute({t:'pm',k:'done',from:me,to:p})})}catch(e){}const d=privData();privWaitDraw();if(MP.role==='h'){MP.privRes.h=d;privCheck()}else toHost({t:'privdone',d})}
 function privWaitDraw(){const wk=$$('wk');if(!wk)return;const wf=MP.role==='h'?(MP.privWho||[]).filter(p=>!MP.privRes[p]):((MP.gst&&MP.gst.wf)||[]);
  wk.innerHTML=`<div class="scene"><div class="bubble"><small>RUPAUL</small>« Tes choix sont faits, et ils restent entre toi et moi… On attend que les autres queens terminent en coulisses. »</div><img class="q" src="${HV('host.webp')}" alt="RuPaul"></div><div class="react">${wf.length?'En attente de '+wf.map(pname).join(', '):'…'}</div>`;paint({k:'privw',wf})}
 function privSpectDraw(){const wk=$$('wk');if(!wk)return;wk.innerHTML=`<div class="scene"><div class="bubble"><small>RUPAUL</small>« Les gagnantes délibèrent en coulisses… Tout se décide en secret. »</div><img class="q" src="${HV('host.webp')}" alt="RuPaul"></div>`;paint({k:'privw',wf:[]})}
@@ -250,6 +256,7 @@ function hostMsg(p,d){
  if(d.t==='hello'){MP.players[p]=Object.assign(MP.players[p]||{},{name:(d.name||'').trim()||('Joueur '+plist().length)});lobbySync();lobbyDraw()}
  else if(d.t==='pick'){if(plist().some(x=>x!==p&&qOf(x)===d.id)){MP.conns[p].send({t:'err',m:'Cette queen est déjà prise !'});return}MP.players[p].q=d.id;lobbySync();lobbyDraw()}
  else if(d.t==='want'){MP.seenOf[d.p]=d.seen||{};if(d.f)MP.pf[d.p]=d.f;barCast()}
+ else if(d.t==='pm'){pmRoute(d)}
  else if(d.t==='privdone'){if(MP.mode==='priv'){MP.privRes[p]=d.d;privCheck()}}
  else if(d.t==='entry'){MP.entries[d.q]={e:d.e,rv:d.rv};MP.done[d.p]=true;barCast();hostCheckMerge()}
  else if(d.t==='click'){if(d.dv!=null&&d.dv!==MP.dv)return;if(d.id){const b=$$(d.id);if(b&&$$('wk').contains(b))d.path=pathOf(b)}if(MP.mode==='shared')sharedClick(p,d.path||[]);else if(MP.mode==='engine'&&p===MP.P0)fire(resolve(d.path||[]))}
@@ -270,7 +277,8 @@ function guestMsg(d){
  else if(d.t==='w'){if(MP.mode==='mirror')try{W=drrDes(d.s)}catch(e){}}
  else if(d.t==='m'){if(MP.mode!=='mirror'||MP.loc)return;try{if(d.f==='p')playMusic(d.id);else if(d.f==='o')playOnce(d.id,d.from)}catch(e){}setTimeout(()=>{try{const a=MUS&&MUS.cur;if(a&&a.paused)MP.tapMus=a}catch(e){}},400)}
  else if(d.t==='fx'){if(MP.mode==='mirror'&&!MP.loc)try{(d.f==='w'?popWord:sparkles).apply(null,d.a)}catch(e){}}
- else if(d.t==='priv'){const myq=qOf(MP.me);MP.loc=false;if(!myq||MP.out[myq]||!(d.who||[]).includes(MP.me)){MP.mode='mirror';privSpectDraw();return}try{W=drrDes(d.s);W.q=Qid(myq)}catch(e){return}MP.mode='priv';MP.privSent=false;stopMusic&&0;wdraw()}
+ else if(d.t==='pm'){pmIn(d)}
+ else if(d.t==='priv'){MP.pin={};MP.prep={};MP.pdn={};MP.privWhoG=d.who||[];const myq=qOf(MP.me);MP.loc=false;if(!myq||MP.out[myq]||!(d.who||[]).includes(MP.me)){MP.mode='mirror';privSpectDraw();return}try{W=drrDes(d.s);W.q=Qid(myq)}catch(e){return}MP.mode='priv';MP.privSent=false;stopMusic&&0;wdraw()}
  else if(d.t==='privend'){if(MP.mode==='priv'){MP.mode='mirror';MP.privSent=false}}
  else if(d.t==='toast')say(d.m);
  else if(d.t==='lobby'){MP.players=d.players;MP.fmt=d.fmt;lobbyDraw()}
@@ -373,7 +381,7 @@ function ui(){const st=document.createElement('style');st.textContent=`
 #mpbar.on{display:block}#mpbar.mine{border-color:#ffd400;box-shadow:0 0 14px #ffd40055}#mpbar.wait{border-color:#7ef0ff88}
 #mpbar b{font-family:Orbitron,Inter,sans-serif;letter-spacing:.06em}
 .mprc{margin-left:8px;background:#ff2d95;color:#fff;border:0;padding:4px 8px;font:700 11px Inter,sans-serif}
-#wk.mpwait{pointer-events:none}#wk.mpwait>*{filter:brightness(.75)}
+#wk.mplock .dock button,#wk.mplock #wgo{opacity:.45;pointer-events:none;transition:opacity .3s}#wk.mpwait{pointer-events:none}#wk.mpwait>*{filter:brightness(.75)}
 body.mpon #wk{padding-top:34px;box-sizing:border-box}
 #mpstart{margin-top:10px;font-size:15px;letter-spacing:.08em;padding:12px 26px;animation:fadein .6s 2.6s both}
 `;document.head.appendChild(st);

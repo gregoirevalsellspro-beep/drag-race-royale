@@ -4420,6 +4420,8 @@ const AS_TEASE={hard:['Cette décision a été la plus difficile de toute ma vie
  cold:['Honnêtement ? Ça n’a pas été si difficile que ça.','Je me suis basée sur la compétition… et sur un petit peu plus que ça.','Certaines savent très bien pourquoi on en est là.'],
  perf:['J’ai repensé à tout ce qu’on a vu depuis le début de la saison.','Je me suis basée sur les performances. Rien d’autre.','C’est une question de parcours, pas de sentiments.']};
 const AS_ELIM={betray:['Elle m’avait promis ! On avait une alliance. Je ne l’oublierai jamais.','Une alliance, ça ne vaut rien dans ce werk room. J’aurais dû le savoir.'],norm:['C’est comme ça, les All Stars. Je pars la tête haute… et le rouge à lèvres en travers de la gorge.','Je n’étais pas prête à partir. Mais je pars en reine.','Elle a fait son choix. Je ferai le mien la prochaine fois qu’on se croisera.']};
+function mpH(qid){try{return !!(window.mpPriv&&mpPriv.hum(qid))}catch(e){return false}}
+function asWaitScr(wk,bg,T,title,txt,poll){wk.style.setProperty('--c',T.q.c);wk.innerHTML=`<div class="stage" style="${bg}"><div class="wtop"><div class="k">DÉLIBÉRATIONS</div><h3>${title}</h3></div><div class="scene asq" style="min-height:0;flex:1"><div class="bubble"><small>${T.q.name.toUpperCase()}</small>« … »</div><img class="q" src="${fullImg(T.q.id,T.look)}" alt="" style="height:min(36vh,340px)"></div><div class="react" style="animation:none;opacity:1;margin:0 16px 14px">${txt}<span class="mpdots"><span>.</span><span>.</span><span>.</span></span></div></div>`;clearTimeout(window._asPoll);window._asPoll=setTimeout(()=>{if(W.step==='as_delib')wdraw()},poll||3000)}
 function asBot(n){return n>=9||n===5?3:2}
 function asBegin(){const F=W.final,n=F.length,nb=asBot(n),me=W.q.id;
  W.as={fake:!!(W.lala&&W.order&&W.order[W.oi+1]==='lala'),ep:EPN(),top:[F[0],F[1]],bot:F.slice(n-nb),safe:F.slice(2,n-nb),sway:{},prom:{},look:{},pick:null,ai:{},di:0,talks:0,act:null,done:0,log:[]};
@@ -4482,7 +4484,16 @@ function asDraw(){const q=W.q,wk=$('wk'),A=W.as,me=q.id,QQ=id=>Q.find(z=>z.id===
  if(W.step==='as_delib'){playMusic('as_back');const bg='background:#120418 url(img/werk.jpg) center/cover';
   const plea=(B,T)=>{const t=isAlly(B.q,T.q)?'ally':relG(B.q,T.q)>=1?'friend':relG(B.q,T.q)<=-2?'cold':'neutral';return rnd(AS_PLEA[t]).replace(/\{T\}/g,T.q.name)};
   const lean=(T,B)=>{const v=-(A.sway[T.q.id][B.q.id]||0)+relG(T.q,B.q)+(isAlly(T.q,B.q)?4:0);return v>=2?'pos':v<=-2?'neg':'mid'};
-  if(imTop){const B=A.bot[A.di];if(!B){W.step='as_lsprep';return wdraw()}wk.style.setProperty('--c',B.q.c);
+  if(imTop){if(!A.ord)A.ord=A.bot.filter(b=>!mpH(b.q.id)).concat(A.bot.filter(b=>mpH(b.q.id)));const B=A.ord[A.di];if(!B){W.step='as_lsprep';return wdraw()}wk.style.setProperty('--c',B.q.c);
+   if(mpH(B.q.id)){const pin=mpPriv.pin(B.q.id);
+    if(!pin){if(mpPriv.pdone(B.q.id)||Date.now()-(A.hw||(A.hw=Date.now()))>120000){A.hw=null;A.di++;return wdraw()}return asWaitScr(wk,bg,B,`${B.q.name} hésite…`,`${B.q.name} n’est pas encore venue te voir. Elle fait peut-être campagne ailleurs`)}
+    wk.innerHTML=`<div class="stage" style="${bg}"><div class="wtop"><div class="k">DÉLIBÉRATIONS · ${A.di+1}/${A.ord.length}</div><h3>${B.q.name} vient te voir</h3></div>
+     <div class="scene asq" style="min-height:0;flex:1"><div class="bubble"><small>${B.q.name.toUpperCase()}</small>« ${pin.txt} »</div><img class="q" src="${fullImg(B.q.id,B.look)}" alt="${B.q.name}" style="height:min(36vh,340px)"></div>
+     <div class="react" style="animation:none;opacity:1;margin:0 16px 4px">Votre relation : ${relIco(me,B.q.id)} ${relTxt(me,B.q.id)} · ta réponse lui sera envoyée</div>
+     <div class="opts" style="padding-top:4px"><button class="opt" data-a="prom"><b>« Je te protège, promis. »</b>Elle comptera sur toi.</button><button class="opt" data-a="vague"><b>« Je ne peux rien te promettre. »</b>Tu restes libre.</button><button class="opt" data-a="shade"><b>« Tu sais pourquoi tu es là. »</b>Un peu de shade. Elle s’en souviendra.</button></div></div>`;
+    wk.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const a=b.dataset.a;W.prom=W.prom||{};if(a==='prom'){W.prom[me+'>'+B.q.id]=1;relA(me,B.q,1)}else if(a==='shade')relA(me,B.q,-2);
+     const line=a==='prom'?'Je te protège, promis.':a==='vague'?'Je ne peux rien te promettre.':'Tu sais pourquoi tu es là.',note=a==='prom'?'🤝 Elle t’a promis sa protection… reste à voir si elle tiendra parole.':a==='vague'?'🤷 Elle ne s’engage à rien.':'😬 Ça sent très mauvais pour toi.';
+     mpPriv.send(B.q.id,'rep',{ans:a,line,note,at:Date.now()});A.di++;A.ans=null;A.pl=null;A.hw=null;wdraw()});return}
    if(A.ans==null){wk.innerHTML=`<div class="stage" style="${bg}"><div class="wtop"><div class="k">DÉLIBÉRATIONS · ${A.di+1}/${A.bot.length}</div><h3>${B.q.name} vient te voir</h3></div>
      <div class="scene asq" style="min-height:0;flex:1"><div class="bubble"><small>${B.q.name.toUpperCase()}</small>« ${A.pl||(A.pl=plea(B,{q}))} »</div><img class="q" src="${fullImg(B.q.id,B.look)}" alt="${B.q.name}" style="height:min(36vh,340px)"></div>
      <div class="react" style="animation:none;opacity:1;margin:0 16px 4px">Votre relation : ${relIco(me,B.q.id)} ${relTxt(me,B.q.id)}</div>
@@ -4494,12 +4505,16 @@ function asDraw(){const q=W.q,wk=$('wk'),A=W.as,me=q.id,QQ=id=>Q.find(z=>z.id===
   const aiTop=A.top;
   if(!A.chat){A.chat=[];A.bot.filter(b=>b.q.id!==me).forEach(B=>{const T=rnd(aiTop);const L=lean(T,B);asSw(T,B,L==='pos'?-.6:0);A.chat.push([B,T,plea(B,T),rnd(AS_REP[L])])});A.chat=A.chat.slice(0,3)}
   if(imBot){
+   if(A.ph==='wt'){const T=A.top.find(t=>t.q.id===A.wt.T),r=mpPriv.prep(A.wt.T);
+    if(r&&r.at!==A.wt.seen){A.wt.seen=r.at;A.res={T,line:r.line,note:[A.wt.note,r.note].filter(Boolean).join(' ')};A.ph='res';return wdraw()}
+    if(Date.now()-A.wt.t0>90000){A.res={T,line:rnd(AS_REP.mid),note:[A.wt.note,'⏳ Elle n’a pas eu le temps de te répondre.'].filter(Boolean).join(' ')};A.ph='res';return wdraw()}
+    return asWaitScr(wk,bg,T,`${T.q.name} réfléchit…`,`Ta demande est entre ses mains. On attend sa réponse`)}
    if(A.ph==='res'){const R=A.res;wk.style.setProperty('--c',R.T.q.c);wk.innerHTML=`<div class="stage" style="${bg}"><div class="wtop"><div class="k">DÉLIBÉRATIONS</div><h3>${R.T.q.name} te répond</h3></div>
      <div class="scene asq" style="min-height:0;flex:1"><div class="bubble"><small>${R.T.q.name.toUpperCase()}</small>« ${R.line} »</div><img class="q" src="${fullImg(R.T.q.id,R.T.look)}" alt="" style="height:min(36vh,340px)"></div>
      ${R.note?`<div class="react" style="animation-delay:.6s;margin:0 16px 6px">${R.note}</div>`:''}
      <div class="dock" style="position:relative;background:none;display:flex;flex-direction:column;gap:8px">${A.talks<2&&A.top.some(t=>!A.tk||!A.tk.includes(t.q.id))?`<button class="choose alt" id="wtalk">Parler à l’autre gagnante</button>`:''}<button class="choose" id="wgo">Retourner au werk room</button></div></div>`;
     if($('wtalk'))$('wtalk').onclick=()=>{A.ph=null;A.T=A.top.find(t=>!A.tk.includes(t.q.id)).q.id;wdraw()};
-    $('wgo').onclick=()=>{A.ph=null;W.step='as_chat';wdraw()};return}
+    $('wgo').onclick=()=>{A.ph=null;try{A.top.forEach(t=>{if(mpH(t.q.id))mpPriv.send(t.q.id,'done')})}catch(e){}W.step='as_chat';wdraw()};return}
    const T=A.T?A.top.find(t=>t.q.id===A.T):null;
    if(!T){wk.innerHTML=`<div class="stage" style="${bg}"><div class="wtop"><div class="k">DÉLIBÉRATIONS</div><h3>Fais campagne pour rester</h3></div>
      <div class="react" style="animation:none;opacity:1;margin:4px 16px 10px">Tu as quelques minutes avant le lip sync. À qui veux-tu parler en premier ?</div>
@@ -4516,6 +4531,7 @@ function asDraw(){const q=W.q,wk=$('wk'),A=W.as,me=q.id,QQ=id=>Q.find(z=>z.id===
     else if(a==='pact'){v=2+((W.strat[T.q.id]||0)>.6?1:0);W.pact=W.pact||{};W.pact[me+'>'+T.q.id]=1;relA(me,T.q,1);note='🤝 Pacte conclu : si un jour tu as le pouvoir, elle comptera sur toi.'}
     else if(a==='throw'){v=1.5;asSw(T,X,2.5);if(relG(T.q,X.q)>=4){v=-2;note=`😬 Mauvaise idée : ${T.q.name} adore ${X.q.name}.`}if(Math.random()<.4){relA(me,X.q,-3);note+=(note?' ':'')+`👀 ${X.q.name} a tout entendu…`}}
     asSw(T,{id:me},-v);A.tk=A.tk||[];A.tk.push(T.q.id);A.talks++;
+    if(mpH(T.q.id)){const txt=a==='all'?(al?`${T.q.name}, tu te souviens de notre alliance ? J’ai besoin que tu la respectes ce soir.`:'On s’entend bien, toi et moi… Tu ne vas pas me laisser tomber, hein ?'):a==='rec'?'Regarde mon parcours : mes victoires, mes runways. Je mérite ma place dans cette compétition.':a==='pact'?'Sauve-moi ce soir, et le jour où j’aurai le rouge à lèvres, je te protégerai. Pacte ?':`Si tu dois éliminer quelqu’un, choisis ${X?X.q.name:'une autre'}. Elle ne mérite pas d’être là.`;const pr=mpPriv.prep(T.q.id);A.wt={T:T.q.id,t0:Date.now(),note,seen:pr?pr.at:0};mpPriv.send(T.q.id,'plea',{a,txt,at:Date.now()});A.ph='wt';return wdraw()}
     const L=v>=2.5?'pos':v<=0?'neg':'mid';A.res={T,line:rnd(AS_REP[L]),note};A.ph='res';wdraw()});return}
   // safe
   if(A.ph!=='done'){wk.innerHTML=`<div class="stage" style="${bg}"><div class="wtop"><div class="k">DÉLIBÉRATIONS</div><h3>Les queens du bottom font campagne</h3></div>
